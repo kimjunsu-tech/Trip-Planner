@@ -1,0 +1,2497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>트립플래너 - 다중 여정 여행 일정 & 경비 정산</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+    }
+
+    /* 커스텀 스크롤바 */
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 하이라이트 애니메이션 (전체 일정표 -> 일차별 이동 시) */
+    @keyframes cardPulse {
+      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.55); background-color: #eef2ff; }
+      70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); background-color: #eef2ff; }
+      100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); background-color: #ffffff; }
+    }
+    .highlight-pulse {
+      animation: cardPulse 1.5s ease-out;
+    }
+
+    /* 인쇄 / PDF 최적화 */
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-break-before {
+        page-break-before: always;
+        break-before: page;
+      }
+      .print-avoid-break {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      table {
+        border-collapse: collapse !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+  <!-- 앱 메인 컨테이너 (화면용) -->
+  <div id="appShell" class="no-print min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 & 다중 여정 컨트롤 (고정 해제) -->
+    <header class="bg-white border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
+
+        <!-- 1행: 브랜드 + 여정 스위처 + 여정 관리 액션 -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h1 class="text-base font-bold text-slate-900 leading-tight">트립플래너</h1>
+                <p class="text-[11px] text-slate-500">다중 여정 · 일정 · 더치페이 정산</p>
+              </div>
+            </div>
+
+            <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+            <!-- 여정 선택 드롭다운 -->
+            <div class="flex items-center gap-2 flex-1 sm:flex-initial min-w-[220px]">
+              <label for="tripSelect" class="sr-only">여정 선택</label>
+              <select id="tripSelect"
+                class="w-full sm:w-64 bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+              </select>
+            </div>
+
+            <!-- 여정 CRUD 버튼 -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="btnAddTrip" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>새 여정 추가</span>
+              </button>
+              <button id="btnDuplicateTrip" type="button" title="현재 여정 복제"
+                class="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">여정 복제</span>
+              </button>
+              <button id="btnDeleteTrip" type="button" title="현재 여정 삭제"
+                class="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">여정 삭제</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 데이터 백업/불러오기/인쇄/초기화 -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnExportJson" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>JSON 백업</span>
+            </button>
+            <label for="inputImportJson"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>불러오기</span>
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btnPrint" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-600"></i>
+              <span>인쇄 / PDF</span>
+            </button>
+            <button id="btnResetTrip" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>현재 여정 초기화</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2행: 여정 제목 + 여행 기간(yyyy-mm-dd ~ yyyy-mm-dd) + 전체 일수 + 메인 탭 -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2.5 flex-1">
+            <!-- 여정 제목 -->
+            <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
+              <label for="tripTitleInput" class="text-xs font-semibold text-slate-500 shrink-0">여정 제목</label>
+              <input id="tripTitleInput" type="text" placeholder="예: 오사카 3박 4일"
+                class="w-full px-3 py-1.5 text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+            </div>
+
+            <!-- 여행 기간 (yyyy-mm-dd ~ yyyy-mm-dd) -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-semibold text-slate-500 shrink-0">여행 기간</span>
+              <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500 transition">
+                <input id="tripStartDate" type="date" aria-label="여행 시작일"
+                  class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none" />
+                <span class="text-xs font-bold text-slate-400">~</span>
+                <input id="tripEndDate" type="date" aria-label="여행 종료일"
+                  class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none" />
+                <button id="btnClearDates" type="button" title="여행 날짜 지우기"
+                  class="hidden p-0.5 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 전체 일수 -->
+            <div class="flex items-center gap-2 shrink-0">
+              <label for="tripDaysSelect" class="text-xs font-semibold text-slate-500">전체 일수</label>
+              <select id="tripDaysSelect"
+                class="px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              </select>
+            </div>
+          </div>
+
+          <!-- 메인 3개 탭 -->
+          <nav id="mainTabNav" class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
+            <button type="button" data-tab="planner"
+              class="main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="calendar-days" class="w-4 h-4"></i>
+              <span>날짜별 일정</span>
+            </button>
+            <button type="button" data-tab="overview"
+              class="main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="table-2" class="w-4 h-4"></i>
+              <span>전체 일정표</span>
+            </button>
+            <button type="button" data-tab="expenses"
+              class="main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              <span>경비 & 정산</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+      <!-- ================= 탭 1: 날짜별 일정 플래너 ================= -->
+      <section id="tab-planner" class="space-y-5">
+        <!-- 일차 선택 바 -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">일차 선택</span>
+              <span id="plannerSummaryBadge" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <button id="btnOpenDayTransfer" type="button"
+              class="inline-flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+              <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+              <span>현재 일차 전체 복사/이동</span>
+            </button>
+          </div>
+          <div id="dayTabsContainer" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 좌측: 일정 입력 / 수정 폼 -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 lg:sticky lg:top-6">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="scheduleFormTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>
+                <span>1일차 일정 추가</span>
+              </h2>
+              <button id="btnCancelScheduleEdit" type="button"
+                class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg bg-slate-100">
+                취소
+              </button>
+            </div>
+
+            <form id="scheduleForm" class="space-y-4">
+              <div>
+                <label for="scheduleTime" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  시간 <span class="text-rose-500">*</span>
+                </label>
+                <input id="scheduleTime" type="time" required
+                  class="w-full px-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <div>
+                <label for="scheduleTitle" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  일정 제목 / 장소 <span class="text-rose-500">*</span>
+                </label>
+                <input id="scheduleTitle" type="text" required placeholder="예: 간사이 국제공항 도착 및 라피트 탑승"
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <div>
+                <label for="scheduleMemo" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  참고사항 / 메모 <span class="text-slate-400 font-normal">(선택)</span>
+                </label>
+                <textarea id="scheduleMemo" rows="3" placeholder="예약번호, 준비물, 이동 팁 등을 기록하세요."
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-none"></textarea>
+              </div>
+
+              <button id="btnSubmitSchedule" type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span id="btnSubmitScheduleText">일정 추가하기</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- 우측: 세로 타임라인 리스트 -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 min-h-[420px]">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+              <div>
+                <h3 id="timelineHeading" class="text-lg font-bold text-slate-900">1일차 타임라인</h3>
+                <p class="text-xs text-slate-500 mt-0.5">시간순(00:00 → 23:59)으로 자동 정렬됩니다.</p>
+              </div>
+              <span id="timelineCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0개 일정</span>
+            </div>
+
+            <div id="timelineContainer" class="relative"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 탭 2: 전체 일정 한눈에 보기 ================= -->
+      <section id="tab-overview" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i>
+                <span>전체 일정 통합 타임라인 표</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">일차 헤더나 개별 일정 카드를 클릭하면 해당 일차 편집 화면으로 즉시 이동합니다.</p>
+            </div>
+            <div id="overviewStats" class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg self-start sm:self-auto"></div>
+          </div>
+
+          <div id="overviewTableWrapper" class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
+            <!-- 동적 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 탭 3: 여행 경비 & 더치페이 정산기 ================= -->
+      <section id="tab-expenses" class="hidden space-y-6">
+
+        <!-- 상단 요약 대시보드 카드 -->
+        <div id="expenseSummaryCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <!-- 예산 & 인원 설정 + 환율 계산 보조 위젯 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- 예산 및 인원 설정 -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
+              <span>예산 및 참여 인원 설정</span>
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="budgetInput" class="block text-xs font-semibold text-slate-600 mb-1.5">총 목표 예산 (원)</label>
+                <div class="relative">
+                  <input id="budgetInput" type="text" inputmode="numeric" placeholder="예: 2,000,000"
+                    class="w-full pl-3.5 pr-9 py-2.5 text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">원</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="memberCountSelect" class="block text-xs font-semibold text-slate-600 mb-1.5">총 참여 인원 (1~10명)</label>
+                <select id="memberCountSelect"
+                  class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-600 mb-2">참여자 이름 커스텀 (실시간 반영)</span>
+              <div id="memberNamesContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- 환율 계산 보조 위젯 -->
+          <div class="lg:col-span-4 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl shadow-sm p-5 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold flex items-center gap-1.5">
+                  <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
+                  <span>해외 통화 → 원화 환산기</span>
+                </h3>
+                <span class="text-[11px] text-indigo-200 bg-white/10 px-2 py-0.5 rounded-full">환율 수정 가능</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+                <div>
+                  <label for="fxCurrency" class="block text-[11px] text-indigo-200 mb-1">통화 선택</label>
+                  <select id="fxCurrency"
+                    class="w-full bg-white/10 border border-white/20 text-white text-xs font-semibold rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <option value="JPY" class="text-slate-900">JPY (일본 엔)</option>
+                    <option value="USD" class="text-slate-900">USD (미국 달러)</option>
+                    <option value="EUR" class="text-slate-900">EUR (유로)</option>
+                    <option value="TWD" class="text-slate-900">TWD (대만 달러)</option>
+                    <option value="THB" class="text-slate-900">THB (태국 바트)</option>
+                    <option value="VND" class="text-slate-900">VND (베트남 동)</option>
+                    <option value="CNY" class="text-slate-900">CNY (중국 위안)</option>
+                    <option value="GBP" class="text-slate-900">GBP (영국 파운드)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="fxRate" class="block text-[11px] text-indigo-200 mb-1">1단위당 환율 (원)</label>
+                  <input id="fxRate" type="number" step="any" min="0"
+                    class="w-full bg-white/10 border border-white/20 text-white text-xs font-semibold rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+              </div>
+
+              <div>
+                <label for="fxAmount" class="block text-[11px] text-indigo-200 mb-1">외화 금액 입력</label>
+                <input id="fxAmount" type="number" step="any" min="0" placeholder="예: 4500"
+                  class="w-full bg-white/10 border border-white/20 text-white placeholder-indigo-300/60 text-sm font-bold rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+              <div>
+                <span class="block text-[11px] text-indigo-200">원화 환산 결과</span>
+                <span id="fxResultText" class="text-lg font-extrabold text-amber-300">0원</span>
+              </div>
+              <button id="btnApplyFx" type="button"
+                class="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold transition shrink-0">
+                지출 금액에 적용
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 지출 입력 폼 + 인원별 정산표 + 지출 내역 리스트 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 좌측: 지출 입력 폼 -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+              <i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i>
+              <span>지출 항목 등록</span>
+            </h2>
+
+            <form id="expenseForm" class="space-y-4">
+              <div>
+                <label for="expenseTitle" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  항목명 <span class="text-rose-500">*</span>
+                </label>
+                <input id="expenseTitle" type="text" required placeholder="예: 숙소 3박, 저녁 식사, 개인 기념품"
+                  class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <div>
+                <label for="expenseAmount" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  금액 (원) <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <input id="expenseAmount" type="text" inputmode="numeric" required placeholder="예: 120,000"
+                    class="w-full pl-3.5 pr-9 py-2.5 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">원</span>
+                </div>
+              </div>
+
+              <!-- 정산 구분 선택 -->
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-2">정산 구분</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="splitType" value="shared_all" checked class="peer sr-only" />
+                    <div class="text-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                      공통 1/N
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="splitType" value="shared_partial" class="peer sr-only" />
+                    <div class="text-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+                      일부 N빵
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="splitType" value="personal" class="peer sr-only" />
+                    <div class="text-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">
+                      개인 지출
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 공통 전체 안내 -->
+              <div id="splitAllHint" class="text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl p-3">
+                현재 설정된 전체 인원에게 <strong>1/N 균등 분할</strong>됩니다.
+              </div>
+
+              <!-- 일부 인원 선택 체크박스 영역 -->
+              <div id="splitPartialBox" class="hidden space-y-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald-800">정산 참여 인원 선택</span>
+                  <button id="btnToggleAllPartial" type="button" class="text-[11px] font-semibold text-emerald-700 hover:underline">전체 선택</button>
+                </div>
+                <div id="partialMembersCheckboxes" class="grid grid-cols-2 gap-1.5"></div>
+              </div>
+
+              <!-- 개인 지출 대상자 선택 -->
+              <div id="splitPersonalBox" class="hidden space-y-1.5 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+                <label for="personalMemberSelect" class="block text-xs font-bold text-amber-800">개인 지출 대상자</label>
+                <select id="personalMemberSelect"
+                  class="w-full px-3 py-2 text-sm font-semibold bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </select>
+              </div>
+
+              <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>지출 추가하기</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- 우측: 인원별 최종 정산표 + 지출 내역 리스트 -->
+          <div class="lg:col-span-8 space-y-6">
+            <!-- 인원별 최종 정산표 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="calculator" class="w-5 h-5 text-emerald-600"></i>
+                    <span>인원별 최종 정산표</span>
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5">소수점 발생 시 원 단위 반올림(Math.round)으로 자동 계산됩니다.</p>
+                </div>
+              </div>
+              <div id="settlementTableContainer" class="overflow-x-auto custom-scroll"></div>
+            </div>
+
+            <!-- 지출 내역 리스트 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
+                  <span>지출 내역 리스트</span>
+                </h3>
+                <span id="expenseListCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0건</span>
+              </div>
+              <div id="expenseListContainer"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="border-t border-slate-200 bg-white mt-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <span>여행 일정·경비는 Firebase에 공유되며, 연결된 참여자에게 자동 반영됩니다.</span>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span id="syncStatus" class="font-semibold text-amber-600">Firebase 연결 준비 중</span>
+          <button id="btnCopyShareLink" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 transition">공유 링크 복사</button>
+          <span id="lastSavedText" class="font-medium text-slate-500">자동 저장 대기 중</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 일정 복사 / 이동 모달 -->
+  <div id="transferModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="transferModalTitle" class="text-base font-bold text-slate-900">일정 복사 / 이동</h3>
+        <button id="btnCloseTransferModal" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="transferModalDesc" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100"></p>
+      <div>
+        <label for="transferTargetDay" class="block text-xs font-semibold text-slate-600 mb-1.5">대상 일차 선택</label>
+        <select id="transferTargetDay"
+          class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </select>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btnConfirmCopy" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>복사하기</span>
+        </button>
+        <button id="btnConfirmMove" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold transition">
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          <span>이동하기</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 인쇄 / PDF 전용 렌더링 영역 -->
+  <div id="printView" class="print-only max-w-none p-2 text-slate-900"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    // Firebase Console > 프로젝트 설정 > 내 앱의 웹 앱 구성에서 복사한 값으로 바꾸세요.
+    // databaseURL은 Realtime Database 생성 후 표시되는 주소를 그대로 넣어야 합니다.
+    const firebaseConfig = {
+      apiKey: "AIzaSyDnh4I5yJZMRuRwWT_RVse34IpzdSHuIyg",
+      authDomain: "trip-planner-d74be.firebaseapp.com",
+      databaseURL: "https://trip-planner-d74be-default-rtdb.asia-southeast1.firebasedatabase.app/",
+      projectId: "trip-planner-d74be",
+      appId: "1:390672235404:web:75aadcf7fa03ef5d0cf4a9"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const firebaseAuth = getAuth(firebaseApp);
+    const firebaseDatabase = getDatabase(firebaseApp);
+
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'multi_trip_planner_v1';
+      const FX_STORAGE_KEY = 'multi_trip_planner_fx_v1';
+      const MAX_DAYS = 15;
+      const MAX_MEMBERS = 10;
+      const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+
+      const DEFAULT_FX_RATES = {
+        JPY: 9.2,
+        USD: 1380,
+        EUR: 1500,
+        TWD: 43,
+        THB: 40,
+        VND: 0.055,
+        CNY: 192,
+        GBP: 1750
+      };
+
+      // URL에 room 값이 없으면 새 공유방을 만들고 주소에 자동으로 붙입니다.
+      // 참여자에게는 아래쪽의 [공유 링크 복사] 버튼으로 만들어진 전체 주소를 전달하세요.
+      function getOrCreateRoomId() {
+        const params = new URLSearchParams(window.location.search);
+        let roomId = params.get('room');
+        if (!roomId) {
+          const bytes = new Uint8Array(18);
+          window.crypto.getRandomValues(bytes);
+          roomId = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+          params.set('room', roomId);
+          const query = params.toString();
+          window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+        }
+        if (!/^[a-f0-9]{16,80}$/i.test(roomId)) {
+          throw new Error('공유방 주소의 room 값이 올바르지 않습니다. 공유 링크를 다시 확인해주세요.');
+        }
+        return roomId;
+      }
+
+      const roomId = getOrCreateRoomId();
+      const sharedStateRef = ref(firebaseDatabase, `tripPlanner/rooms/${roomId}/state`);
+      const sharedFxRatesRef = ref(firebaseDatabase, `tripPlanner/rooms/${roomId}/fxRates`);
+      let firebaseReady = false;
+      let isApplyingRemoteState = false;
+      let stateWriteTimer = null;
+      let fxWriteTimer = null;
+
+      function updateSyncStatus(message, isError = false) {
+        const el = document.getElementById('syncStatus');
+        if (!el) return;
+        el.textContent = message;
+        el.className = `font-semibold ${isError ? 'text-rose-600' : 'text-emerald-600'}`;
+      }
+
+      function updateSavedTime(message) {
+        const el = document.getElementById('lastSavedText');
+        if (el) el.textContent = message;
+      }
+
+      function normalizeRemoteState(remote) {
+        const trips = remote.trips.map(ensureTripIntegrity);
+        const activeExists = trips.some(t => t.id === remote.activeTripId);
+        return {
+          activeTripId: activeExists ? remote.activeTripId : trips[0].id,
+          trips
+        };
+      }
+
+      function startRealtimeSync() {
+        // 최초 데이터가 있으면 서버 데이터를 사용하고, 없으면 현재 브라우저 데이터를 최초 데이터로 올립니다.
+        onValue(sharedStateRef, snapshot => {
+          const remote = snapshot.val();
+
+          if (remote && Array.isArray(remote.trips) && remote.trips.length > 0) {
+            isApplyingRemoteState = true;
+            try {
+              state = normalizeRemoteState(remote);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              const activeTrip = getActiveTrip();
+              if (activeTrip) uiState.activeDay = Math.min(Math.max(1, uiState.activeDay), activeTrip.days);
+              render();
+              firebaseReady = true;
+              updateSyncStatus('실시간 연결됨');
+            } catch (error) {
+              console.error('Firebase 데이터 적용 실패:', error);
+              updateSyncStatus('공유 데이터 읽기 오류', true);
+            } finally {
+              isApplyingRemoteState = false;
+            }
+          } else if (!remote) {
+            const initialPayload = JSON.parse(JSON.stringify(state));
+            set(sharedStateRef, initialPayload)
+              .then(() => {
+                firebaseReady = true;
+                updateSyncStatus('실시간 연결됨 · 첫 데이터 저장 완료');
+                updateSavedTime('Firebase 저장 완료');
+              })
+              .catch(error => {
+                console.error('Firebase 최초 데이터 저장 실패:', error);
+                updateSyncStatus('데이터 저장 권한 확인 필요', true);
+              });
+          } else {
+            updateSyncStatus('공유 데이터 형식 확인 필요', true);
+          }
+        }, error => {
+          console.error('Firebase 실시간 데이터 수신 실패:', error);
+          updateSyncStatus('데이터 읽기 실패 · 보안 규칙 확인', true);
+        });
+
+        // 환율은 여행 데이터와 별도로 공유합니다.
+        onValue(sharedFxRatesRef, snapshot => {
+          const remoteRates = snapshot.val();
+          if (remoteRates && typeof remoteRates === 'object') {
+            fxRates = { ...DEFAULT_FX_RATES, ...remoteRates };
+            try { localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(fxRates)); } catch (_) {}
+            const currencyInput = document.getElementById('fxCurrency');
+            const rateInput = document.getElementById('fxRate');
+            if (currencyInput && rateInput && document.activeElement !== rateInput) {
+              rateInput.value = fxRates[currencyInput.value] ?? 1;
+              updateFxResult();
+            }
+          } else if (!remoteRates) {
+            set(sharedFxRatesRef, fxRates).catch(error => {
+              console.error('Firebase 환율 최초 저장 실패:', error);
+            });
+          }
+        }, error => {
+          console.error('Firebase 환율 수신 실패:', error);
+        });
+      }
+
+      async function waitForAuthInitialization() {
+        return new Promise((resolve, reject) => {
+          const unsubscribe = onAuthStateChanged(firebaseAuth, user => {
+            unsubscribe();
+            resolve(user);
+          }, error => {
+            unsubscribe();
+            reject(error);
+          });
+        });
+      }
+
+      // ============================
+      // 날짜 유틸리티 (yyyy-mm-dd)
+      // ============================
+      function parseYMD(ymd) {
+        if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+        const [y, m, d] = ymd.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+        return dt;
+      }
+
+      function formatYMD(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysYMD(ymd, offset) {
+        const dt = parseYMD(ymd);
+        if (!dt) return '';
+        dt.setDate(dt.getDate() + offset);
+        return formatYMD(dt);
+      }
+
+      function diffDaysYMD(startYmd, endYmd) {
+        const s = parseYMD(startYmd);
+        const e = parseYMD(endYmd);
+        if (!s || !e) return null;
+        const utcS = Date.UTC(s.getFullYear(), s.getMonth(), s.getDate());
+        const utcE = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
+        return Math.round((utcE - utcS) / 86400000);
+      }
+
+      function getDayDateMeta(trip, day) {
+        if (!trip.startDate) return null;
+        const ymd = addDaysYMD(trip.startDate, day - 1);
+        const dt = parseYMD(ymd);
+        if (!dt) return null;
+        const mm = String(dt.getMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getDate()).padStart(2, '0');
+        const weekday = WEEKDAYS_KO[dt.getDay()];
+        return {
+          ymd,
+          short: `${mm}/${dd}`,
+          weekday,
+          fullLabel: `${ymd} (${weekday})`,
+          shortLabel: `${mm}/${dd}(${weekday})`
+        };
+      }
+
+      function getTripDateRangeText(trip) {
+        if (trip.startDate && trip.endDate) return `${trip.startDate} ~ ${trip.endDate}`;
+        if (trip.startDate) return `${trip.startDate} ~ ${addDaysYMD(trip.startDate, trip.days - 1)}`;
+        return '';
+      }
+
+      // ============================
+      // 일반 유틸리티 함수
+      // ============================
+      function generateId(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatNumber(num) {
+        const n = Number(num) || 0;
+        return Math.round(n).toLocaleString('ko-KR');
+      }
+
+      function formatKRW(num) {
+        return `${formatNumber(num)}원`;
+      }
+
+      function parseDigits(str) {
+        const cleaned = String(str || '').replace(/[^\d]/g, '');
+        return cleaned ? parseInt(cleaned, 10) : 0;
+      }
+
+      function defaultMembersArray() {
+        return Array.from({ length: MAX_MEMBERS }, (_, i) => `멤버${i + 1}`);
+      }
+
+      function ensureTripIntegrity(trip) {
+        const members = defaultMembersArray();
+        if (Array.isArray(trip.members)) {
+          for (let i = 0; i < MAX_MEMBERS; i++) {
+            if (typeof trip.members[i] === 'string' && trip.members[i].trim() !== '') {
+              members[i] = trip.members[i];
+            }
+          }
+        }
+        let days = Math.min(MAX_DAYS, Math.max(1, parseInt(trip.days, 10) || 3));
+        const memberCount = Math.min(MAX_MEMBERS, Math.max(1, parseInt(trip.memberCount, 10) || 2));
+
+        let startDate = parseYMD(trip.startDate) ? trip.startDate : '';
+        let endDate = parseYMD(trip.endDate) ? trip.endDate : '';
+
+        if (startDate && endDate) {
+          const diff = diffDaysYMD(startDate, endDate);
+          if (diff === null || diff < 0) {
+            endDate = addDaysYMD(startDate, days - 1);
+          } else {
+            days = Math.min(MAX_DAYS, diff + 1);
+            endDate = addDaysYMD(startDate, days - 1);
+          }
+        } else if (startDate && !endDate) {
+          endDate = addDaysYMD(startDate, days - 1);
+        } else if (!startDate && endDate) {
+          startDate = addDaysYMD(endDate, -(days - 1));
+        }
+
+        return {
+          id: trip.id || generateId('trip'),
+          title: typeof trip.title === 'string' && trip.title.trim() ? trip.title : '새 여행',
+          startDate,
+          endDate,
+          days,
+          schedules: Array.isArray(trip.schedules)
+            ? trip.schedules.map(s => ({
+                id: s.id || generateId('sch'),
+                day: Math.min(MAX_DAYS, Math.max(1, parseInt(s.day, 10) || 1)),
+                time: typeof s.time === 'string' ? s.time : '09:00',
+                title: typeof s.title === 'string' ? s.title : '',
+                memo: typeof s.memo === 'string' ? s.memo : ''
+              }))
+            : [],
+          budget: Math.max(0, Number(trip.budget) || 0),
+          memberCount,
+          members,
+          expenses: Array.isArray(trip.expenses)
+            ? trip.expenses.map(e => ({
+                id: e.id || generateId('exp'),
+                title: typeof e.title === 'string' ? e.title : '',
+                amount: Math.max(0, Math.round(Number(e.amount) || 0)),
+                type: ['shared_all', 'shared_partial', 'personal'].includes(e.type) ? e.type : 'shared_all',
+                memberIndices: Array.isArray(e.memberIndices)
+                  ? e.memberIndices.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < MAX_MEMBERS)
+                  : [],
+                personalMemberIndex: Number.isInteger(Number(e.personalMemberIndex))
+                  ? Math.min(MAX_MEMBERS - 1, Math.max(0, Number(e.personalMemberIndex)))
+                  : 0
+              }))
+            : []
+        };
+      }
+
+      function createSampleData() {
+        const osakaId = generateId('trip');
+        const jejuId = generateId('trip');
+        const osakaMembers = defaultMembersArray();
+        osakaMembers[0] = '민수';
+        osakaMembers[1] = '지영';
+        osakaMembers[2] = '현우';
+
+        const jejuMembers = defaultMembersArray();
+        jejuMembers[0] = '엄마';
+        jejuMembers[1] = '아빠';
+        jejuMembers[2] = '나';
+        jejuMembers[3] = '동생';
+
+        return {
+          activeTripId: osakaId,
+          trips: [
+            {
+              id: osakaId,
+              title: '오사카 3박 4일 먹방 여행',
+              startDate: '2026-12-18',
+              endDate: '2026-12-21',
+              days: 4,
+              schedules: [
+                { id: generateId('sch'), day: 1, time: '10:30', title: '간사이 국제공항 도착 & 라피트 탑승', memo: '예약번호: RPT-2049 / 난바역까지 38분 소요' },
+                { id: generateId('sch'), day: 1, time: '14:00', title: '난바 호텔 체크인 및 짐 보관', memo: '여권 필수 지참, 체크인 15시 전 얼리 드롭 가능' },
+                { id: generateId('sch'), day: 1, time: '18:30', title: '도톤보리 야경 & 이치란 라멘', memo: '글리코상 포토존 방문 후 돈키호테 쇼핑' },
+                { id: generateId('sch'), day: 2, time: '08:30', title: '유니버설 스튜디오 재팬 (USJ) 오픈런', memo: '익스프레스 패스 QR코드 미리 캡처해두기' },
+                { id: generateId('sch'), day: 2, time: '19:30', title: '우메다 공중정원 전망대', memo: '주유패스 무료 입장 시간 확인' },
+                { id: generateId('sch'), day: 3, time: '09:30', title: '교토 청수사 & 산넨자카 투어', memo: '편한 운동화 착용, 현금 5,000엔 정도 준비' },
+                { id: generateId('sch'), day: 3, time: '13:00', title: '교토 규카츠 점심 식사', memo: '웨이팅 30분 예상' },
+                { id: generateId('sch'), day: 4, time: '11:00', title: '쿠로몬 시장 브런치 & 면세 쇼핑', memo: '' },
+                { id: generateId('sch'), day: 4, time: '16:00', title: '공항 이동 및 귀국 수속', memo: '출발 2시간 30분 전 도착 목표' }
+              ],
+              budget: 2500000,
+              memberCount: 3,
+              members: osakaMembers,
+              expenses: [
+                { id: generateId('exp'), title: '난바 호텔 3박 숙소비', amount: 720000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: '도톤보리 야키니쿠 저녁', amount: 135000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: 'USJ 익스프레스 패스 (민수·지영)', amount: 240000, type: 'shared_partial', memberIndices: [0, 1], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: '돈키호테 개인 기념품', amount: 68000, type: 'personal', memberIndices: [], personalMemberIndex: 2 }
+              ]
+            },
+            {
+              id: jejuId,
+              title: '제주도 2박 3일 가족여행',
+              startDate: '2027-01-15',
+              endDate: '2027-01-17',
+              days: 3,
+              schedules: [
+                { id: generateId('sch'), day: 1, time: '11:00', title: '제주공항 도착 & 렌터카 인수', memo: '운전면허증 지참, 카시트 설치 확인' },
+                { id: generateId('sch'), day: 1, time: '13:00', title: '애월 해안도로 카페 & 점심', memo: '고기국수 맛집 방문' },
+                { id: generateId('sch'), day: 2, time: '10:00', title: '성산일출봉 & 섭지코지 산책', memo: '바람막이 챙기기' },
+                { id: generateId('sch'), day: 3, time: '14:00', title: '동문시장 기념품 구매 후 공항 이동', memo: '감귤초콜릿, 오메기떡 구매' }
+              ],
+              budget: 1800000,
+              memberCount: 4,
+              members: jejuMembers,
+              expenses: [
+                { id: generateId('exp'), title: '렌터카 및 완전자차 보험', amount: 210000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: '서귀포 리조트 2박', amount: 540000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // ============================
+      // 애플리케이션 상태
+      // ============================
+      let state = { activeTripId: '', trips: [] };
+      let uiState = {
+        activeTab: 'planner',
+        activeDay: 1,
+        editingScheduleId: null,
+        highlightScheduleId: null,
+        transferContext: null
+      };
+      let fxRates = { ...DEFAULT_FX_RATES };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
+              const trips = parsed.trips.map(ensureTripIntegrity);
+              const activeExists = trips.some(t => t.id === parsed.activeTripId);
+              state = {
+                activeTripId: activeExists ? parsed.activeTripId : trips[0].id,
+                trips
+              };
+            } else {
+              state = createSampleData();
+            }
+          } else {
+            state = createSampleData();
+          }
+        } catch (e) {
+          console.error('Failed to load state:', e);
+          state = createSampleData();
+        }
+
+        try {
+          const fxRaw = localStorage.getItem(FX_STORAGE_KEY);
+          if (fxRaw) {
+            fxRates = { ...DEFAULT_FX_RATES, ...JSON.parse(fxRaw) };
+          }
+        } catch (_) {
+          fxRates = { ...DEFAULT_FX_RATES };
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const now = new Date();
+          const timeStr = now.toTimeString().slice(0, 8);
+          updateSavedTime(`기기 백업 완료 (${timeStr})`);
+        } catch (e) {
+          showToast('브라우저 저장 공간이 부족하여 백업에 실패했습니다.', 'error');
+        }
+
+        // Firebase에서 내려온 데이터를 다시 서버에 쓰는 무한 반복을 방지합니다.
+        if (!firebaseReady || isApplyingRemoteState) return;
+        clearTimeout(stateWriteTimer);
+        stateWriteTimer = setTimeout(() => {
+          const payload = JSON.parse(JSON.stringify(state));
+          set(sharedStateRef, payload)
+            .then(() => updateSavedTime(`Firebase 저장 완료 (${new Date().toLocaleTimeString('ko-KR')})`))
+            .catch(error => {
+              console.error('Firebase 여행 데이터 저장 실패:', error);
+              updateSyncStatus('저장 실패 · 보안 규칙 확인', true);
+              showToast('Firebase 저장에 실패했습니다. 연결과 보안 규칙을 확인해주세요.', 'error');
+            });
+        }, 350);
+      }
+
+      function saveFxRates() {
+        try {
+          localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(fxRates));
+        } catch (_) {}
+
+        if (!firebaseReady) return;
+        clearTimeout(fxWriteTimer);
+        fxWriteTimer = setTimeout(() => {
+          set(sharedFxRatesRef, { ...fxRates }).catch(error => {
+            console.error('Firebase 환율 저장 실패:', error);
+            updateSyncStatus('환율 저장 실패', true);
+          });
+        }, 350);
+      }
+
+      function getActiveTrip() {
+        let trip = state.trips.find(t => t.id === state.activeTripId);
+        if (!trip && state.trips.length > 0) {
+          trip = state.trips[0];
+          state.activeTripId = trip.id;
+        }
+        return trip;
+      }
+
+      function getDaySchedules(trip, day) {
+        return trip.schedules
+          .filter(s => s.day === day)
+          .sort((a, b) => a.time.localeCompare(b.time));
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 text-white',
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white'
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2400);
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      // ============================
+      // 정산 계산 로직
+      // ============================
+      function calculateSettlement(trip) {
+        const count = trip.memberCount;
+        const rows = Array.from({ length: count }, (_, idx) => ({
+          index: idx,
+          name: trip.members[idx] || `멤버${idx + 1}`,
+          sharedRaw: 0,
+          personalRaw: 0
+        }));
+
+        let totalExpense = 0;
+
+        trip.expenses.forEach(exp => {
+          const amount = Math.max(0, Math.round(Number(exp.amount) || 0));
+          totalExpense += amount;
+
+          if (exp.type === 'shared_all') {
+            if (count > 0) {
+              const share = amount / count;
+              rows.forEach(r => { r.sharedRaw += share; });
+            }
+          } else if (exp.type === 'shared_partial') {
+            const validTargets = (exp.memberIndices || []).filter(i => i >= 0 && i < count);
+            if (validTargets.length > 0) {
+              const share = amount / validTargets.length;
+              validTargets.forEach(idx => { rows[idx].sharedRaw += share; });
+            }
+          } else if (exp.type === 'personal') {
+            const idx = exp.personalMemberIndex;
+            if (idx >= 0 && idx < count) {
+              rows[idx].personalRaw += amount;
+            }
+          }
+        });
+
+        const settledRows = rows.map(r => {
+          const shared = Math.round(r.sharedRaw);
+          const personal = Math.round(r.personalRaw);
+          return {
+            index: r.index,
+            name: r.name,
+            shared,
+            personal,
+            total: shared + personal
+          };
+        });
+
+        const remainingBudget = trip.budget - totalExpense;
+        const totalSharedSum = settledRows.reduce((acc, r) => acc + r.shared, 0);
+        const totalPersonalSum = settledRows.reduce((acc, r) => acc + r.personal, 0);
+        const totalGrandSum = settledRows.reduce((acc, r) => acc + r.total, 0);
+
+        return {
+          totalExpense,
+          remainingBudget,
+          settledRows,
+          totalSharedSum,
+          totalPersonalSum,
+          totalGrandSum
+        };
+      }
+
+      function formatTripOptionLabel(t) {
+        const range = getTripDateRangeText(t);
+        const title = t.title || '제목 없음';
+        return range ? `${title} (${range})` : `${title} (${t.days}일)`;
+      }
+
+      // ============================
+      // 렌더링 함수들
+      // ============================
+      function renderHeader() {
+        const trip = getActiveTrip();
+        const tripSelect = document.getElementById('tripSelect');
+        tripSelect.innerHTML = state.trips
+          .map(t => `<option value="${escapeHtml(t.id)}" ${t.id === trip.id ? 'selected' : ''}>${escapeHtml(formatTripOptionLabel(t))}</option>`)
+          .join('');
+
+        const titleInput = document.getElementById('tripTitleInput');
+        if (document.activeElement !== titleInput) {
+          titleInput.value = trip.title;
+        }
+
+        const startDateInput = document.getElementById('tripStartDate');
+        const endDateInput = document.getElementById('tripEndDate');
+        if (document.activeElement !== startDateInput) {
+          startDateInput.value = trip.startDate || '';
+        }
+        if (document.activeElement !== endDateInput) {
+          endDateInput.value = trip.endDate || '';
+        }
+        if (trip.startDate) {
+          endDateInput.min = trip.startDate;
+          endDateInput.max = addDaysYMD(trip.startDate, MAX_DAYS - 1);
+        } else {
+          endDateInput.removeAttribute('min');
+          endDateInput.removeAttribute('max');
+        }
+
+        const btnClearDates = document.getElementById('btnClearDates');
+        btnClearDates.classList.toggle('hidden', !trip.startDate && !trip.endDate);
+
+        const daysSelect = document.getElementById('tripDaysSelect');
+        daysSelect.innerHTML = Array.from({ length: MAX_DAYS }, (_, i) => {
+          const d = i + 1;
+          return `<option value="${d}" ${d === trip.days ? 'selected' : ''}>${d}일차까지 (${d}일)</option>`;
+        }).join('');
+
+        const btnDeleteTrip = document.getElementById('btnDeleteTrip');
+        if (state.trips.length <= 1) {
+          btnDeleteTrip.classList.add('opacity-50');
+        } else {
+          btnDeleteTrip.classList.remove('opacity-50');
+        }
+
+        document.querySelectorAll('.main-tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === uiState.activeTab;
+          if (isActive) {
+            btn.className = 'main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition';
+          } else {
+            btn.className = 'main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+          }
+        });
+
+        ['planner', 'overview', 'expenses'].forEach(tab => {
+          const sec = document.getElementById(`tab-${tab}`);
+          sec.classList.toggle('hidden', uiState.activeTab !== tab);
+        });
+      }
+
+      function renderPlanner() {
+        const trip = getActiveTrip();
+        if (uiState.activeDay > trip.days) uiState.activeDay = trip.days;
+        if (uiState.activeDay < 1) uiState.activeDay = 1;
+
+        const totalValidSchedules = trip.schedules.filter(s => s.day <= trip.days).length;
+        const rangeText = getTripDateRangeText(trip);
+        document.getElementById('plannerSummaryBadge').textContent = rangeText
+          ? `${rangeText} · 총 ${trip.days}일 · ${totalValidSchedules}개 일정`
+          : `총 ${trip.days}일 · ${totalValidSchedules}개 일정`;
+
+        const dayTabsContainer = document.getElementById('dayTabsContainer');
+        dayTabsContainer.innerHTML = Array.from({ length: trip.days }, (_, i) => {
+          const day = i + 1;
+          const count = getDaySchedules(trip, day).length;
+          const meta = getDayDateMeta(trip, day);
+          const isActive = day === uiState.activeDay;
+          return `
+            <button type="button" data-day="${day}"
+              class="day-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+                isActive
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+              <span>${day}일차</span>
+              ${meta ? `<span class="text-[11px] font-medium ${isActive ? 'text-indigo-100' : 'text-slate-400'}">${meta.shortLabel}</span>` : ''}
+              <span class="text-[11px] px-1.5 py-0.5 rounded-full ${
+                isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'
+              }">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        const activeDayMeta = getDayDateMeta(trip, uiState.activeDay);
+        const formTitle = document.getElementById('scheduleFormTitle');
+        const btnCancel = document.getElementById('btnCancelScheduleEdit');
+        const btnSubmitText = document.getElementById('btnSubmitScheduleText');
+        const dayTitleSuffix = activeDayMeta ? ` (${activeDayMeta.shortLabel})` : '';
+
+        if (uiState.editingScheduleId) {
+          formTitle.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-500"></i><span>${uiState.activeDay}일차${escapeHtml(dayTitleSuffix)} 일정 수정</span>`;
+          btnCancel.classList.remove('hidden');
+          btnSubmitText.textContent = '수정 내용 저장';
+        } else {
+          formTitle.innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i><span>${uiState.activeDay}일차${escapeHtml(dayTitleSuffix)} 일정 추가</span>`;
+          btnCancel.classList.add('hidden');
+          btnSubmitText.textContent = '일정 추가하기';
+        }
+
+        const dayItems = getDaySchedules(trip, uiState.activeDay);
+        document.getElementById('timelineHeading').textContent = activeDayMeta
+          ? `${uiState.activeDay}일차 타임라인 · ${activeDayMeta.fullLabel}`
+          : `${uiState.activeDay}일차 타임라인`;
+        document.getElementById('timelineCountBadge').textContent = `${dayItems.length}개 일정`;
+
+        const container = document.getElementById('timelineContainer');
+        if (dayItems.length === 0) {
+          container.innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center py-14 px-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-3">
+                <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">${uiState.activeDay}일차에 등록된 일정이 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">왼쪽 입력 폼에서 시간과 장소를 추가해 첫 일정을 만들어보세요.</p>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="relative pl-6 sm:pl-8 space-y-4 before:content-[''] before:absolute before:left-[9px] sm:before:left-[13px] before:top-3 before:bottom-3 before:w-0.5 before:bg-indigo-100">
+              ${dayItems.map(item => {
+                const isEditing = item.id === uiState.editingScheduleId;
+                const isHighlighted = item.id === uiState.highlightScheduleId;
+                return `
+                  <div data-schedule-card="${escapeHtml(item.id)}"
+                    class="relative group rounded-2xl border p-4 transition ${
+                      isEditing
+                        ? 'border-amber-400 bg-amber-50/40 ring-2 ring-amber-200'
+                        : 'border-slate-200/90 bg-white hover:border-indigo-300 hover:shadow-sm'
+                    } ${isHighlighted ? 'highlight-pulse' : ''}">
+                    <span class="absolute -left-[22px] sm:-left-[26px] top-5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm ${
+                      isEditing ? 'bg-amber-500' : 'bg-indigo-600'
+                    }"></span>
+
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div class="space-y-1.5 min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">
+                            <i data-lucide="clock" class="w-3 h-3"></i>
+                            ${escapeHtml(item.time)}
+                          </span>
+                          <h4 class="text-sm sm:text-base font-bold text-slate-900 break-words">${escapeHtml(item.title)}</h4>
+                        </div>
+                        ${item.memo && item.memo.trim() ? `
+                          <div class="mt-2 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/70 text-xs text-amber-950 whitespace-pre-line leading-relaxed flex items-start gap-2">
+                            <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
+                            <span class="break-words">${escapeHtml(item.memo)}</span>
+                          </div>
+                        ` : ''}
+                      </div>
+
+                      <div class="flex items-center gap-1 shrink-0 pt-1 sm:pt-0">
+                        <button type="button" data-action="transfer-schedule" data-id="${escapeHtml(item.id)}" title="다른 일차로 복사/이동"
+                          class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 transition">
+                          <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+                          <span class="hidden sm:inline">복사/이동</span>
+                        </button>
+                        <button type="button" data-action="edit-schedule" data-id="${escapeHtml(item.id)}"
+                          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-amber-100 hover:text-amber-800 transition">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          <span>수정</span>
+                        </button>
+                        <button type="button" data-action="delete-schedule" data-id="${escapeHtml(item.id)}"
+                          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          <span>삭제</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        if (uiState.highlightScheduleId) {
+          const targetId = uiState.highlightScheduleId;
+          uiState.highlightScheduleId = null;
+          setTimeout(() => {
+            const card = container.querySelector(`[data-schedule-card="${CSS.escape(targetId)}"]`);
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 50);
+        }
+      }
+
+      function renderOverview() {
+        const trip = getActiveTrip();
+        const daysData = Array.from({ length: trip.days }, (_, i) => getDaySchedules(trip, i + 1));
+        const maxRows = Math.max(0, ...daysData.map(arr => arr.length));
+        const totalCount = daysData.reduce((acc, arr) => acc + arr.length, 0);
+        const rangeText = getTripDateRangeText(trip);
+
+        document.getElementById('overviewStats').textContent = rangeText
+          ? `${rangeText} · 총 ${trip.days}일 · 등록된 일정 ${totalCount}개`
+          : `총 ${trip.days}일 · 등록된 일정 ${totalCount}개`;
+
+        const wrapper = document.getElementById('overviewTableWrapper');
+        if (totalCount === 0) {
+          wrapper.innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center py-16 px-4 bg-slate-50/60">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-3">
+                <i data-lucide="table-2" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">표시할 전체 일정이 아직 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1 mb-4">날짜별 일정 탭에서 일정을 추가하면 일차별로 나란히 비교할 수 있습니다.</p>
+              <button type="button" data-jump-day="1"
+                class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+                1일차 일정 작성하러 가기
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        const headerCols = Array.from({ length: trip.days }, (_, i) => {
+          const day = i + 1;
+          const cnt = daysData[i].length;
+          const meta = getDayDateMeta(trip, day);
+          return `
+            <th scope="col" data-jump-day="${day}"
+              class="min-w-[210px] max-w-[260px] px-3.5 py-3 text-left border-b border-l border-slate-200 bg-slate-50 hover:bg-indigo-50 cursor-pointer transition group">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700">${day}일차</div>
+                  ${meta ? `<div class="text-[11px] font-medium text-slate-500 mt-0.5">${escapeHtml(meta.fullLabel)}</div>` : ''}
+                </div>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 group-hover:border-indigo-200 group-hover:text-indigo-600 shrink-0">
+                  ${cnt}개
+                </span>
+              </div>
+            </th>
+          `;
+        }).join('');
+
+        const bodyRows = Array.from({ length: maxRows }, (_, rIdx) => {
+          const cells = daysData.map((dayArr, dIdx) => {
+            const day = dIdx + 1;
+            const item = dayArr[rIdx];
+            if (!item) {
+              return `
+                <td data-jump-day="${day}"
+                  class="px-3.5 py-3 align-top border-b border-l border-slate-100 text-center text-slate-300 text-xs hover:bg-slate-50 cursor-pointer transition">
+                  -
+                </td>
+              `;
+            }
+            const memoPreview = item.memo && item.memo.trim()
+              ? `<p class="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-2 py-1 line-clamp-2">${escapeHtml(item.memo)}</p>`
+              : '';
+            return `
+              <td data-jump-day="${day}" data-jump-schedule="${escapeHtml(item.id)}"
+                class="px-3.5 py-3 align-top border-b border-l border-slate-100 hover:bg-indigo-50/60 cursor-pointer transition group">
+                <div class="space-y-1">
+                  <span class="inline-block text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${escapeHtml(item.time)}</span>
+                  <div class="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-indigo-700 leading-snug break-words">${escapeHtml(item.title)}</div>
+                  ${memoPreview}
+                </div>
+              </td>
+            `;
+          }).join('');
+
+          return `
+            <tr class="bg-white">
+              <th scope="row"
+                class="sticky left-0 z-10 w-14 min-w-[56px] px-2 py-3 text-center text-xs font-bold text-slate-500 bg-slate-50 border-b border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+                #${rIdx + 1}
+              </th>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        wrapper.innerHTML = `
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr>
+                <th scope="col"
+                  class="sticky left-0 z-20 w-14 min-w-[56px] px-2 py-3 text-center text-xs font-bold text-slate-500 bg-slate-100 border-b border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+                  순서
+                </th>
+                ${headerCols}
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRows}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function renderExpenseSummaryAndTables() {
+        const trip = getActiveTrip();
+        const calc = calculateSettlement(trip);
+        const isOver = calc.remainingBudget < 0;
+        const usagePct = trip.budget > 0 ? Math.min(100, Math.round((calc.totalExpense / trip.budget) * 100)) : 0;
+
+        document.getElementById('expenseSummaryCards').innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1.5">
+              <span>총 목표 예산</span>
+              <i data-lucide="target" class="w-4 h-4 text-indigo-500"></i>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${formatKRW(trip.budget)}</div>
+            <div class="mt-2 text-xs text-slate-500">참여 인원 ${trip.memberCount}명 기준</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1.5">
+              <span>총 지출액 (공통 + 개인)</span>
+              <i data-lucide="credit-card" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <div class="text-2xl font-extrabold text-indigo-700">${formatKRW(calc.totalExpense)}</div>
+            <div class="mt-2.5">
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all ${isOver ? 'bg-rose-500' : 'bg-indigo-600'}" style="width: ${usagePct}%"></div>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">${trip.budget > 0 ? `예산 대비 ${Math.round((calc.totalExpense / trip.budget) * 100)}% 사용` : '목표 예산을 입력해보세요'}</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border ${isOver ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200/80'} shadow-sm p-5">
+            <div class="flex items-center justify-between text-xs font-semibold ${isOver ? 'text-rose-600' : 'text-slate-500'} mb-1.5">
+              <span>남은 예산</span>
+              <i data-lucide="${isOver ? 'alert-triangle' : 'piggy-bank'}" class="w-4 h-4 ${isOver ? 'text-rose-600' : 'text-emerald-500'}"></i>
+            </div>
+            <div class="text-2xl font-extrabold ${isOver ? 'text-rose-600' : 'text-emerald-600'}">
+              ${isOver ? `-${formatKRW(Math.abs(calc.remainingBudget))}` : formatKRW(calc.remainingBudget)}
+            </div>
+            <div class="mt-2 text-xs font-semibold ${isOver ? 'text-rose-600' : 'text-slate-500'}">
+              ${isOver ? '목표 예산을 초과했습니다!' : '예산 범위 내에서 순항 중입니다.'}
+            </div>
+          </div>
+        `;
+
+        const settlementContainer = document.getElementById('settlementTableContainer');
+        settlementContainer.innerHTML = `
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-y border-slate-200 text-xs font-bold text-slate-600">
+                <th class="py-2.5 px-3 text-left">참여자</th>
+                <th class="py-2.5 px-3 text-right">공통/N빵 분담금</th>
+                <th class="py-2.5 px-3 text-right">개인 지출 합계</th>
+                <th class="py-2.5 px-3 text-right text-indigo-700">최종 본인 부담 총액</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${calc.settledRows.map(r => `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(r.name)}</td>
+                  <td class="py-2.5 px-3 text-right text-slate-700">${formatKRW(r.shared)}</td>
+                  <td class="py-2.5 px-3 text-right text-slate-700">${formatKRW(r.personal)}</td>
+                  <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatKRW(r.total)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr class="bg-slate-100/80 border-t-2 border-slate-200 font-bold text-slate-900">
+                <td class="py-2.5 px-3 text-xs">합계 (${trip.memberCount}명)</td>
+                <td class="py-2.5 px-3 text-right text-xs">${formatKRW(calc.totalSharedSum)}</td>
+                <td class="py-2.5 px-3 text-right text-xs">${formatKRW(calc.totalPersonalSum)}</td>
+                <td class="py-2.5 px-3 text-right text-sm text-indigo-800">${formatKRW(calc.totalGrandSum)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+
+        document.getElementById('expenseListCount').textContent = `${trip.expenses.length}건`;
+        const listContainer = document.getElementById('expenseListContainer');
+
+        if (trip.expenses.length === 0) {
+          listContainer.innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center py-12 px-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-2.5">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">등록된 지출 내역이 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">항공권, 숙소, 식비 등을 입력하면 자동으로 1/N 더치페이가 계산됩니다.</p>
+            </div>
+          `;
+        } else {
+          listContainer.innerHTML = `
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+              ${trip.expenses.map(exp => {
+                let badgeHtml = '';
+                let detailText = '';
+
+                if (exp.type === 'shared_all') {
+                  const perPerson = Math.round(exp.amount / Math.max(1, trip.memberCount));
+                  badgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">공통 1/N</span>`;
+                  detailText = `전체 ${trip.memberCount}명 균등 · 인당 약 ${formatKRW(perPerson)}`;
+                } else if (exp.type === 'shared_partial') {
+                  const valid = (exp.memberIndices || []).filter(i => i < trip.memberCount);
+                  const names = valid.map(i => trip.members[i] || `멤버${i + 1}`);
+                  const perPerson = valid.length > 0 ? Math.round(exp.amount / valid.length) : 0;
+                  badgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">일부 N빵 (${valid.length}명)</span>`;
+                  detailText = valid.length > 0
+                    ? `${names.join(', ')} · 인당 약 ${formatKRW(perPerson)}`
+                    : '현재 참여 인원에 포함된 대상이 없습니다.';
+                } else {
+                  const idx = exp.personalMemberIndex;
+                  const isExcluded = idx >= trip.memberCount;
+                  const name = trip.members[idx] || `멤버${idx + 1}`;
+                  badgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">개인 (${escapeHtml(name)})</span>`;
+                  detailText = isExcluded ? '현재 인원 수 초과로 정산표 제외됨' : `${name} 단독 부담`;
+                }
+
+                return `
+                  <div class="p-3.5 bg-white hover:bg-slate-50/70 flex items-center justify-between gap-3 transition">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        ${badgeHtml}
+                        <span class="text-sm font-bold text-slate-900 break-words">${escapeHtml(exp.title)}</span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-1">${escapeHtml(detailText)}</p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <span class="text-sm sm:text-base font-extrabold text-slate-900">${formatKRW(exp.amount)}</span>
+                      <button type="button" data-action="delete-expense" data-id="${escapeHtml(exp.id)}" title="지출 삭제"
+                        class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+      }
+
+      function renderExpenseControls(skipMemberInputs = false) {
+        const trip = getActiveTrip();
+
+        const budgetInput = document.getElementById('budgetInput');
+        if (document.activeElement !== budgetInput) {
+          budgetInput.value = trip.budget > 0 ? formatNumber(trip.budget) : '';
+        }
+
+        const memberCountSelect = document.getElementById('memberCountSelect');
+        memberCountSelect.innerHTML = Array.from({ length: MAX_MEMBERS }, (_, i) => {
+          const n = i + 1;
+          return `<option value="${n}" ${n === trip.memberCount ? 'selected' : ''}>${n}명</option>`;
+        }).join('');
+
+        if (!skipMemberInputs) {
+          const namesContainer = document.getElementById('memberNamesContainer');
+          namesContainer.innerHTML = Array.from({ length: trip.memberCount }, (_, idx) => `
+            <div class="relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">${idx + 1}</span>
+              <input type="text" data-member-index="${idx}" value="${escapeHtml(trip.members[idx] || `멤버${idx + 1}`)}"
+                placeholder="멤버${idx + 1}"
+                class="member-name-input w-full pl-6 pr-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+            </div>
+          `).join('');
+        }
+
+        const partialContainer = document.getElementById('partialMembersCheckboxes');
+        const checkedSet = new Set(
+          Array.from(partialContainer.querySelectorAll('input[type="checkbox"]:checked')).map(cb => Number(cb.value))
+        );
+        const hadExistingBoxes = partialContainer.querySelectorAll('input[type="checkbox"]').length > 0;
+
+        partialContainer.innerHTML = Array.from({ length: trip.memberCount }, (_, idx) => {
+          const isChecked = hadExistingBoxes ? checkedSet.has(idx) : true;
+          const name = trip.members[idx] || `멤버${idx + 1}`;
+          return `
+            <label class="flex items-center gap-1.5 bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-emerald-50 transition">
+              <input type="checkbox" name="partialMember" value="${idx}" ${isChecked ? 'checked' : ''}
+                class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(name)}</span>
+            </label>
+          `;
+        }).join('');
+
+        const personalSelect = document.getElementById('personalMemberSelect');
+        const prevPersonalVal = Number(personalSelect.value) || 0;
+        personalSelect.innerHTML = Array.from({ length: trip.memberCount }, (_, idx) => {
+          const name = trip.members[idx] || `멤버${idx + 1}`;
+          return `<option value="${idx}" ${idx === Math.min(prevPersonalVal, trip.memberCount - 1) ? 'selected' : ''}>${escapeHtml(name)}</option>`;
+        }).join('');
+
+        document.getElementById('splitAllHint').innerHTML =
+          `현재 설정된 전체 <strong>${trip.memberCount}명</strong>에게 <strong>1/N 균등 분할</strong>됩니다.`;
+      }
+
+      function renderExpenses() {
+        renderExpenseControls(false);
+        renderExpenseSummaryAndTables();
+      }
+
+      function renderFxWidget() {
+        const currency = document.getElementById('fxCurrency').value;
+        const rateInput = document.getElementById('fxRate');
+        if (document.activeElement !== rateInput) {
+          rateInput.value = fxRates[currency] ?? 1;
+        }
+        updateFxResult();
+      }
+
+      function updateFxResult() {
+        const rate = parseFloat(document.getElementById('fxRate').value) || 0;
+        const amount = parseFloat(document.getElementById('fxAmount').value) || 0;
+        const krw = Math.round(rate * amount);
+        document.getElementById('fxResultText').textContent = formatKRW(krw);
+        return krw;
+      }
+
+      // ============================
+      // 인쇄 / PDF 전용 뷰 렌더링
+      // ============================
+      function renderPrintView() {
+        const trip = getActiveTrip();
+        const calc = calculateSettlement(trip);
+        const daysData = Array.from({ length: trip.days }, (_, i) => getDaySchedules(trip, i + 1));
+        const activeMemberNames = trip.members.slice(0, trip.memberCount).join(', ');
+        const rangeText = getTripDateRangeText(trip);
+
+        let matrixChunksHtml = '';
+        const chunkSize = 5;
+        for (let start = 0; start < trip.days; start += chunkSize) {
+          const end = Math.min(trip.days, start + chunkSize);
+          const sliceDays = daysData.slice(start, end);
+          const chunkMaxRows = Math.max(1, ...sliceDays.map(a => a.length));
+
+          matrixChunksHtml += `
+            <table class="w-full text-[11px] border border-slate-300 mb-4 print-avoid-break">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2 py-1.5 w-10 text-center">#</th>
+                  ${sliceDays.map((_, idx) => {
+                    const dayNum = start + idx + 1;
+                    const meta = getDayDateMeta(trip, dayNum);
+                    return `<th class="border border-slate-300 px-2 py-1.5 text-left font-bold">${dayNum}일차${meta ? ` <span class="font-normal text-slate-600">(${escapeHtml(meta.shortLabel)})</span>` : ''}</th>`;
+                  }).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${Array.from({ length: chunkMaxRows }, (_, r) => `
+                  <tr>
+                    <td class="border border-slate-300 px-2 py-1.5 text-center font-semibold bg-slate-50">${r + 1}</td>
+                    ${sliceDays.map(arr => {
+                      const it = arr[r];
+                      if (!it) return `<td class="border border-slate-300 px-2 py-1.5 text-center text-slate-400">-</td>`;
+                      return `
+                        <td class="border border-slate-300 px-2 py-1.5 align-top">
+                          <div class="font-bold text-indigo-800">${escapeHtml(it.time)}</div>
+                          <div class="font-semibold">${escapeHtml(it.title)}</div>
+                          ${it.memo ? `<div class="text-[10px] text-slate-600 mt-0.5">${escapeHtml(it.memo)}</div>` : ''}
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+
+        const detailedDaysHtml = daysData.map((arr, idx) => {
+          const dayNum = idx + 1;
+          const meta = getDayDateMeta(trip, dayNum);
+          return `
+            <div class="mb-4 print-avoid-break">
+              <h3 class="text-sm font-bold bg-slate-100 px-3 py-1.5 border-l-4 border-indigo-600 mb-2">
+                ${dayNum}일차${meta ? ` · ${escapeHtml(meta.fullLabel)}` : ''} (${arr.length}개 일정)
+              </h3>
+              ${arr.length === 0
+                ? `<p class="text-xs text-slate-400 pl-3">등록된 일정 없음</p>`
+                : `<ul class="space-y-1.5 pl-2">
+                    ${arr.map(s => `
+                      <li class="text-xs border-b border-slate-100 pb-1.5">
+                        <span class="font-bold text-indigo-700 mr-2">[${escapeHtml(s.time)}]</span>
+                        <span class="font-bold">${escapeHtml(s.title)}</span>
+                        ${s.memo ? `<div class="text-[11px] text-slate-600 mt-0.5 pl-14">메모: ${escapeHtml(s.memo)}</div>` : ''}
+                      </li>
+                    `).join('')}
+                  </ul>`
+              }
+            </div>
+          `;
+        }).join('');
+
+        const settlementHtml = `
+          <div class="print-break-before">
+            <h2 class="text-base font-extrabold border-b-2 border-slate-800 pb-1.5 mb-3">여행 경비 & 인원별 최종 정산표</h2>
+            <div class="grid grid-cols-3 gap-3 mb-4 text-xs">
+              <div class="border border-slate-300 p-2.5 rounded">
+                <div class="text-slate-500">총 목표 예산</div>
+                <div class="text-base font-extrabold mt-0.5">${formatKRW(trip.budget)}</div>
+              </div>
+              <div class="border border-slate-300 p-2.5 rounded">
+                <div class="text-slate-500">총 지출액</div>
+                <div class="text-base font-extrabold mt-0.5">${formatKRW(calc.totalExpense)}</div>
+              </div>
+              <div class="border border-slate-300 p-2.5 rounded">
+                <div class="text-slate-500">남은 예산</div>
+                <div class="text-base font-extrabold mt-0.5 ${calc.remainingBudget < 0 ? 'text-rose-600' : ''}">
+                  ${calc.remainingBudget < 0 ? `-${formatKRW(Math.abs(calc.remainingBudget))}` : formatKRW(calc.remainingBudget)}
+                </div>
+              </div>
+            </div>
+
+            <h3 class="text-xs font-bold mb-1.5">인원별 부담 내역</h3>
+            <table class="w-full text-xs border border-slate-300 mb-5">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-left">참여자</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-right">공통/N빵 분담금</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-right">개인 지출</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-right">최종 부담 총액</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${calc.settledRows.map(r => `
+                  <tr>
+                    <td class="border border-slate-300 px-2.5 py-1.5 font-bold">${escapeHtml(r.name)}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatKRW(r.shared)}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatKRW(r.personal)}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-right font-extrabold">${formatKRW(r.total)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-100 font-bold">
+                  <td class="border border-slate-300 px-2.5 py-1.5">합계</td>
+                  <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatKRW(calc.totalSharedSum)}</td>
+                  <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatKRW(calc.totalPersonalSum)}</td>
+                  <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatKRW(calc.totalGrandSum)}</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <h3 class="text-xs font-bold mb-1.5">세부 지출 내역 (${trip.expenses.length}건)</h3>
+            ${trip.expenses.length === 0
+              ? `<p class="text-xs text-slate-400">등록된 지출 내역 없음</p>`
+              : `<table class="w-full text-xs border border-slate-300">
+                  <thead>
+                    <tr class="bg-slate-100">
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">항목명</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">구분</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-right">금액</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${trip.expenses.map(exp => {
+                      let typeLabel = '공통 1/N';
+                      if (exp.type === 'shared_partial') {
+                        const names = (exp.memberIndices || []).filter(i => i < trip.memberCount).map(i => trip.members[i]);
+                        typeLabel = `일부 N빵 (${names.join(', ')})`;
+                      } else if (exp.type === 'personal') {
+                        typeLabel = `개인 (${trip.members[exp.personalMemberIndex] || ''})`;
+                      }
+                      return `
+                        <tr>
+                          <td class="border border-slate-300 px-2 py-1.5 font-semibold">${escapeHtml(exp.title)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(typeLabel)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5 text-right font-bold">${formatKRW(exp.amount)}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>`
+            }
+          </div>
+        `;
+
+        document.getElementById('printView').innerHTML = `
+          <div class="border-b-2 border-slate-900 pb-3 mb-5">
+            <h1 class="text-2xl font-extrabold">${escapeHtml(trip.title)}</h1>
+            <p class="text-xs text-slate-600 mt-1">
+              여행 기간: ${rangeText ? `${escapeHtml(rangeText)} (총 ${trip.days}일)` : `총 ${trip.days}일`} · 참여 인원: ${trip.memberCount}명 (${escapeHtml(activeMemberNames)}) · 출력일: ${new Date().toLocaleDateString('ko-KR')}
+            </p>
+          </div>
+          <h2 class="text-base font-extrabold border-b border-slate-300 pb-1 mb-3">1. 전체 일정 한눈에 보기</h2>
+          ${matrixChunksHtml}
+          <h2 class="text-base font-extrabold border-b border-slate-300 pb-1 mt-6 mb-3">2. 날짜별 상세 일정</h2>
+          ${detailedDaysHtml}
+          ${settlementHtml}
+        `;
+      }
+
+      function render() {
+        renderHeader();
+        if (uiState.activeTab === 'planner') {
+          renderPlanner();
+        } else if (uiState.activeTab === 'overview') {
+          renderOverview();
+        } else if (uiState.activeTab === 'expenses') {
+          renderExpenses();
+          renderFxWidget();
+        }
+        refreshIcons();
+      }
+
+      // ============================
+      // 일정 폼 초기화 & 수정 모드
+      // ============================
+      function resetScheduleForm() {
+        uiState.editingScheduleId = null;
+        document.getElementById('scheduleForm').reset();
+      }
+
+      function startEditSchedule(scheduleId) {
+        const trip = getActiveTrip();
+        const item = trip.schedules.find(s => s.id === scheduleId);
+        if (!item) return;
+        uiState.editingScheduleId = item.id;
+        uiState.activeDay = item.day;
+        document.getElementById('scheduleTime').value = item.time;
+        document.getElementById('scheduleTitle').value = item.title;
+        document.getElementById('scheduleMemo').value = item.memo || '';
+        render();
+        document.getElementById('scheduleTitle').focus();
+      }
+
+      // ============================
+      // 복사 / 이동 모달 로직
+      // ============================
+      function openTransferModal(context) {
+        const trip = getActiveTrip();
+        if (trip.days <= 1) {
+          showToast('다른 일차로 복사/이동하려면 전체 일수가 2일 이상이어야 합니다.', 'error');
+          return;
+        }
+        if (context.mode === 'day') {
+          const dayItems = getDaySchedules(trip, context.fromDay);
+          if (dayItems.length === 0) {
+            showToast(`${context.fromDay}일차에 복사/이동할 일정이 없습니다.`, 'error');
+            return;
+          }
+          document.getElementById('transferModalTitle').textContent = `${context.fromDay}일차 전체 일정 복사 / 이동`;
+          document.getElementById('transferModalDesc').textContent = `${context.fromDay}일차의 모든 일정(${dayItems.length}개)을 선택한 일차로 복사하거나 이동합니다.`;
+        } else {
+          const item = trip.schedules.find(s => s.id === context.scheduleId);
+          if (!item) return;
+          document.getElementById('transferModalTitle').textContent = '개별 일정 복사 / 이동';
+          document.getElementById('transferModalDesc').textContent = `[${item.day}일차 ${item.time}] ${item.title}`;
+        }
+
+        uiState.transferContext = context;
+        const targetSelect = document.getElementById('transferTargetDay');
+        targetSelect.innerHTML = Array.from({ length: trip.days }, (_, i) => {
+          const d = i + 1;
+          const meta = getDayDateMeta(trip, d);
+          const isCurrent = d === context.fromDay;
+          return `<option value="${d}" ${isCurrent ? 'disabled' : ''}>${d}일차${meta ? ` (${meta.shortLabel})` : ''}${isCurrent ? ' - 현재 일차' : ''}</option>`;
+        }).join('');
+
+        const firstOther = Array.from({ length: trip.days }, (_, i) => i + 1).find(d => d !== context.fromDay);
+        if (firstOther) targetSelect.value = String(firstOther);
+
+        const modal = document.getElementById('transferModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        refreshIcons();
+      }
+
+      function closeTransferModal() {
+        const modal = document.getElementById('transferModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        uiState.transferContext = null;
+      }
+
+      function executeTransfer(actionType) {
+        const ctx = uiState.transferContext;
+        if (!ctx) return;
+        const trip = getActiveTrip();
+        const targetDay = parseInt(document.getElementById('transferTargetDay').value, 10);
+        if (!targetDay || targetDay === ctx.fromDay) return;
+
+        if (ctx.mode === 'item') {
+          const item = trip.schedules.find(s => s.id === ctx.scheduleId);
+          if (!item) return;
+          if (actionType === 'copy') {
+            trip.schedules.push({
+              id: generateId('sch'),
+              day: targetDay,
+              time: item.time,
+              title: item.title,
+              memo: item.memo
+            });
+            showToast(`일정을 ${targetDay}일차로 복사했습니다.`, 'success');
+          } else {
+            item.day = targetDay;
+            if (uiState.editingScheduleId === item.id) resetScheduleForm();
+            showToast(`일정을 ${targetDay}일차로 이동했습니다.`, 'success');
+          }
+        } else if (ctx.mode === 'day') {
+          const dayItems = trip.schedules.filter(s => s.day === ctx.fromDay);
+          if (actionType === 'copy') {
+            dayItems.forEach(item => {
+              trip.schedules.push({
+                id: generateId('sch'),
+                day: targetDay,
+                time: item.time,
+                title: item.title,
+                memo: item.memo
+              });
+            });
+            showToast(`${ctx.fromDay}일차 일정 ${dayItems.length}개를 ${targetDay}일차로 복사했습니다.`, 'success');
+          } else {
+            dayItems.forEach(item => { item.day = targetDay; });
+            resetScheduleForm();
+            showToast(`${ctx.fromDay}일차 일정 ${dayItems.length}개를 ${targetDay}일차로 이동했습니다.`, 'success');
+          }
+        }
+
+        saveState();
+        closeTransferModal();
+        render();
+      }
+
+      // ============================
+      // 이벤트 바인딩 (이벤트 위임)
+      // ============================
+      function bindEvents() {
+        document.getElementById('btnCopyShareLink').addEventListener('click', async () => {
+          const shareUrl = window.location.href;
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            showToast('같은 여행을 공유할 수 있는 링크를 복사했습니다.', 'success');
+          } catch (error) {
+            window.prompt('아래 주소를 복사해 참여자에게 전달하세요.', shareUrl);
+          }
+        });
+
+        document.getElementById('tripSelect').addEventListener('change', e => {
+          state.activeTripId = e.target.value;
+          uiState.activeDay = 1;
+          resetScheduleForm();
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnAddTrip').addEventListener('click', () => {
+          const newTrip = ensureTripIntegrity({
+            id: generateId('trip'),
+            title: `새 여행 ${state.trips.length + 1}`,
+            startDate: '',
+            endDate: '',
+            days: 3,
+            schedules: [],
+            budget: 1000000,
+            memberCount: 2,
+            members: defaultMembersArray(),
+            expenses: []
+          });
+          state.trips.push(newTrip);
+          state.activeTripId = newTrip.id;
+          uiState.activeDay = 1;
+          resetScheduleForm();
+          saveState();
+          render();
+          showToast('새로운 여정이 생성되었습니다.', 'success');
+          document.getElementById('tripTitleInput').select();
+        });
+
+        document.getElementById('btnDuplicateTrip').addEventListener('click', () => {
+          const current = getActiveTrip();
+          const cloned = JSON.parse(JSON.stringify(current));
+          cloned.id = generateId('trip');
+          cloned.title = `${current.title} (복사본)`;
+          cloned.schedules = cloned.schedules.map(s => ({ ...s, id: generateId('sch') }));
+          cloned.expenses = cloned.expenses.map(e => ({ ...e, id: generateId('exp') }));
+          state.trips.push(cloned);
+          state.activeTripId = cloned.id;
+          uiState.activeDay = 1;
+          resetScheduleForm();
+          saveState();
+          render();
+          showToast('현재 여정을 복제했습니다.', 'success');
+        });
+
+        document.getElementById('btnDeleteTrip').addEventListener('click', () => {
+          if (state.trips.length <= 1) {
+            showToast('최소 1개의 여정은 유지되어야 합니다.', 'error');
+            return;
+          }
+          const current = getActiveTrip();
+          if (!confirm(`"${current.title}" 여정을 정말 삭제하시겠습니까?\n삭제된 여정은 복구할 수 없습니다.`)) return;
+          state.trips = state.trips.filter(t => t.id !== current.id);
+          state.activeTripId = state.trips[0].id;
+          uiState.activeDay = 1;
+          resetScheduleForm();
+          saveState();
+          render();
+          showToast('여정이 삭제되었습니다.');
+        });
+
+        document.getElementById('tripTitleInput').addEventListener('input', e => {
+          const trip = getActiveTrip();
+          trip.title = e.target.value;
+          saveState();
+          const opt = document.querySelector(`#tripSelect option[value="${CSS.escape(trip.id)}"]`);
+          if (opt) opt.textContent = formatTripOptionLabel(trip);
+        });
+
+        // 여행 시작일 변경
+        document.getElementById('tripStartDate').addEventListener('change', e => {
+          const trip = getActiveTrip();
+          const val = e.target.value;
+          if (!val) {
+            trip.startDate = '';
+            trip.endDate = '';
+            saveState();
+            render();
+            return;
+          }
+          trip.startDate = val;
+          if (trip.endDate) {
+            const diff = diffDaysYMD(trip.startDate, trip.endDate);
+            if (diff === null || diff < 0) {
+              trip.endDate = addDaysYMD(trip.startDate, trip.days - 1);
+            } else if (diff + 1 > MAX_DAYS) {
+              trip.days = MAX_DAYS;
+              trip.endDate = addDaysYMD(trip.startDate, MAX_DAYS - 1);
+              showToast(`여행 기간은 최대 ${MAX_DAYS}일까지 설정되어 종료일이 자동 조정되었습니다.`);
+            } else {
+              trip.days = diff + 1;
+            }
+          } else {
+            trip.endDate = addDaysYMD(trip.startDate, trip.days - 1);
+          }
+
+          if (uiState.activeDay > trip.days) {
+            uiState.activeDay = trip.days;
+            resetScheduleForm();
+          }
+          saveState();
+          render();
+        });
+
+        // 여행 종료일 변경
+        document.getElementById('tripEndDate').addEventListener('change', e => {
+          const trip = getActiveTrip();
+          const val = e.target.value;
+          if (!val) {
+            trip.startDate = '';
+            trip.endDate = '';
+            saveState();
+            render();
+            return;
+          }
+          if (!trip.startDate) {
+            trip.endDate = val;
+            trip.startDate = addDaysYMD(val, -(trip.days - 1));
+          } else {
+            const diff = diffDaysYMD(trip.startDate, val);
+            if (diff === null || diff < 0) {
+              showToast('종료일은 시작일과 같거나 이후 날짜여야 합니다.', 'error');
+              trip.endDate = trip.startDate;
+              trip.days = 1;
+            } else if (diff + 1 > MAX_DAYS) {
+              trip.days = MAX_DAYS;
+              trip.endDate = addDaysYMD(trip.startDate, MAX_DAYS - 1);
+              showToast(`최대 ${MAX_DAYS}일까지 설정 가능하여 종료일이 자동 조정되었습니다.`);
+            } else {
+              trip.endDate = val;
+              trip.days = diff + 1;
+            }
+          }
+
+          if (uiState.activeDay > trip.days) {
+            uiState.activeDay = trip.days;
+            resetScheduleForm();
+          }
+          saveState();
+          render();
+        });
+
+        // 여행 날짜 지우기 버튼
+        document.getElementById('btnClearDates').addEventListener('click', () => {
+          const trip = getActiveTrip();
+          trip.startDate = '';
+          trip.endDate = '';
+          saveState();
+          render();
+          showToast('여행 날짜가 초기화되었습니다.');
+        });
+
+        // 전체 일수 변경 (시작일이 설정되어 있으면 종료일 자동 동기화)
+        document.getElementById('tripDaysSelect').addEventListener('change', e => {
+          const trip = getActiveTrip();
+          trip.days = Math.min(MAX_DAYS, Math.max(1, parseInt(e.target.value, 10) || 1));
+          if (trip.startDate) {
+            trip.endDate = addDaysYMD(trip.startDate, trip.days - 1);
+          }
+          if (uiState.activeDay > trip.days) {
+            uiState.activeDay = trip.days;
+            resetScheduleForm();
+          }
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+          a.href = url;
+          a.download = `trip-planner-backup-${dateStr}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('모든 여정 데이터를 JSON 파일로 백업했습니다.', 'success');
+        });
+
+        document.getElementById('inputImportJson').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!parsed || !Array.isArray(parsed.trips) || parsed.trips.length === 0) {
+                throw new Error('Invalid format');
+              }
+              if (!confirm(`총 ${parsed.trips.length}개의 여정 데이터를 불러옵니다.\n현재 저장된 모든 여정 데이터가 덮어씌워집니다. 계속하시겠습니까?`)) {
+                e.target.value = '';
+                return;
+              }
+              const trips = parsed.trips.map(ensureTripIntegrity);
+              const activeExists = trips.some(t => t.id === parsed.activeTripId);
+              state = {
+                activeTripId: activeExists ? parsed.activeTripId : trips[0].id,
+                trips
+              };
+              uiState.activeDay = 1;
+              resetScheduleForm();
+              saveState();
+              render();
+              showToast('백업 데이터를 성공적으로 복원했습니다.', 'success');
+            } catch (_) {
+              showToast('올바른 트립플래너 JSON 파일이 아닙니다.', 'error');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('btnPrint').addEventListener('click', () => {
+          renderPrintView();
+          window.print();
+        });
+        window.addEventListener('beforeprint', renderPrintView);
+
+        document.getElementById('btnResetTrip').addEventListener('click', () => {
+          const trip = getActiveTrip();
+          if (!confirm(`"${trip.title}" 여정의 모든 일정과 경비 내역을 초기화하시겠습니까?`)) return;
+          trip.schedules = [];
+          trip.expenses = [];
+          trip.budget = 0;
+          uiState.activeDay = 1;
+          resetScheduleForm();
+          saveState();
+          render();
+          showToast('현재 여정의 일정 및 경비 데이터가 초기화되었습니다.');
+        });
+
+        document.getElementById('mainTabNav').addEventListener('click', e => {
+          const btn = e.target.closest('.main-tab-btn');
+          if (!btn) return;
+          uiState.activeTab = btn.dataset.tab;
+          render();
+        });
+
+        document.getElementById('dayTabsContainer').addEventListener('click', e => {
+          const btn = e.target.closest('.day-tab-btn');
+          if (!btn) return;
+          uiState.activeDay = parseInt(btn.dataset.day, 10);
+          resetScheduleForm();
+          render();
+        });
+
+        document.getElementById('btnOpenDayTransfer').addEventListener('click', () => {
+          openTransferModal({ mode: 'day', fromDay: uiState.activeDay });
+        });
+
+        document.getElementById('scheduleForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const trip = getActiveTrip();
+          const time = document.getElementById('scheduleTime').value;
+          const title = document.getElementById('scheduleTitle').value.trim();
+          const memo = document.getElementById('scheduleMemo').value.trim();
+          if (!time || !title) return;
+
+          if (uiState.editingScheduleId) {
+            const target = trip.schedules.find(s => s.id === uiState.editingScheduleId);
+            if (target) {
+              target.time = time;
+              target.title = title;
+              target.memo = memo;
+              showToast('일정이 수정되었습니다.', 'success');
+            }
+          } else {
+            trip.schedules.push({
+              id: generateId('sch'),
+              day: uiState.activeDay,
+              time,
+              title,
+              memo
+            });
+            showToast(`${uiState.activeDay}일차에 일정이 추가되었습니다.`, 'success');
+          }
+
+          resetScheduleForm();
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnCancelScheduleEdit').addEventListener('click', () => {
+          resetScheduleForm();
+          render();
+        });
+
+        document.getElementById('timelineContainer').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+          const trip = getActiveTrip();
+
+          if (action === 'edit-schedule') {
+            startEditSchedule(id);
+          } else if (action === 'delete-schedule') {
+            if (!confirm('이 일정을 삭제하시겠습니까?')) return;
+            trip.schedules = trip.schedules.filter(s => s.id !== id);
+            if (uiState.editingScheduleId === id) resetScheduleForm();
+            saveState();
+            render();
+            showToast('일정이 삭제되었습니다.');
+          } else if (action === 'transfer-schedule') {
+            const item = trip.schedules.find(s => s.id === id);
+            if (item) {
+              openTransferModal({ mode: 'item', scheduleId: item.id, fromDay: item.day });
+            }
+          }
+        });
+
+        document.getElementById('overviewTableWrapper').addEventListener('click', e => {
+          const target = e.target.closest('[data-jump-day]');
+          if (!target) return;
+          const day = parseInt(target.dataset.jumpDay, 10);
+          const scheduleId = target.dataset.jumpSchedule || null;
+          if (!day) return;
+          uiState.activeTab = 'planner';
+          uiState.activeDay = day;
+          uiState.highlightScheduleId = scheduleId;
+          resetScheduleForm();
+          render();
+        });
+
+        document.getElementById('budgetInput').addEventListener('input', e => {
+          const val = parseDigits(e.target.value);
+          e.target.value = val > 0 ? formatNumber(val) : '';
+          const trip = getActiveTrip();
+          trip.budget = val;
+          saveState();
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+        });
+
+        document.getElementById('memberCountSelect').addEventListener('change', e => {
+          const trip = getActiveTrip();
+          trip.memberCount = Math.min(MAX_MEMBERS, Math.max(1, parseInt(e.target.value, 10) || 1));
+          saveState();
+          renderExpenses();
+          refreshIcons();
+        });
+
+        document.getElementById('memberNamesContainer').addEventListener('input', e => {
+          const input = e.target.closest('.member-name-input');
+          if (!input) return;
+          const idx = parseInt(input.dataset.memberIndex, 10);
+          const trip = getActiveTrip();
+          trip.members[idx] = input.value.trim() || `멤버${idx + 1}`;
+          saveState();
+          renderExpenseControls(true);
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+        });
+
+        document.getElementById('expenseAmount').addEventListener('input', e => {
+          const val = parseDigits(e.target.value);
+          e.target.value = val > 0 ? formatNumber(val) : '';
+        });
+
+        document.getElementById('expenseForm').addEventListener('change', e => {
+          if (e.target.name !== 'splitType') return;
+          const type = e.target.value;
+          document.getElementById('splitAllHint').classList.toggle('hidden', type !== 'shared_all');
+          document.getElementById('splitPartialBox').classList.toggle('hidden', type !== 'shared_partial');
+          document.getElementById('splitPersonalBox').classList.toggle('hidden', type !== 'personal');
+        });
+
+        document.getElementById('btnToggleAllPartial').addEventListener('click', () => {
+          const boxes = Array.from(document.querySelectorAll('#partialMembersCheckboxes input[type="checkbox"]'));
+          const allChecked = boxes.every(b => b.checked);
+          boxes.forEach(b => { b.checked = !allChecked; });
+        });
+
+        document.getElementById('expenseForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const trip = getActiveTrip();
+          const title = document.getElementById('expenseTitle').value.trim();
+          const amount = parseDigits(document.getElementById('expenseAmount').value);
+          const type = document.querySelector('input[name="splitType"]:checked').value;
+
+          if (!title || amount <= 0) {
+            showToast('항목명과 1원 이상의 금액을 입력해주세요.', 'error');
+            return;
+          }
+
+          let memberIndices = [];
+          let personalMemberIndex = 0;
+
+          if (type === 'shared_partial') {
+            memberIndices = Array.from(document.querySelectorAll('#partialMembersCheckboxes input[type="checkbox"]:checked'))
+              .map(cb => parseInt(cb.value, 10));
+            if (memberIndices.length === 0) {
+              showToast('일부 N빵 정산에 참여할 인원을 최소 1명 이상 선택해주세요.', 'error');
+              return;
+            }
+          } else if (type === 'personal') {
+            personalMemberIndex = parseInt(document.getElementById('personalMemberSelect').value, 10) || 0;
+          }
+
+          trip.expenses.unshift({
+            id: generateId('exp'),
+            title,
+            amount,
+            type,
+            memberIndices,
+            personalMemberIndex
+          });
+
+          document.getElementById('expenseTitle').value = '';
+          document.getElementById('expenseAmount').value = '';
+          saveState();
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+          showToast('지출 내역이 등록되었습니다.', 'success');
+        });
+
+        document.getElementById('expenseListContainer').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action="delete-expense"]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          const trip = getActiveTrip();
+          trip.expenses = trip.expenses.filter(exp => exp.id !== id);
+          saveState();
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+          showToast('지출 항목이 삭제되었습니다.');
+        });
+
+        document.getElementById('fxCurrency').addEventListener('change', e => {
+          const cur = e.target.value;
+          document.getElementById('fxRate').value = fxRates[cur] ?? 1;
+          updateFxResult();
+        });
+
+        document.getElementById('fxRate').addEventListener('input', e => {
+          const cur = document.getElementById('fxCurrency').value;
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val >= 0) {
+            fxRates[cur] = val;
+            saveFxRates();
+          }
+          updateFxResult();
+        });
+
+        document.getElementById('fxAmount').addEventListener('input', updateFxResult);
+
+        document.getElementById('btnApplyFx').addEventListener('click', () => {
+          const krw = updateFxResult();
+          if (krw <= 0) {
+            showToast('먼저 외화 금액을 입력해주세요.', 'error');
+            return;
+          }
+          const amountInput = document.getElementById('expenseAmount');
+          amountInput.value = formatNumber(krw);
+          document.getElementById('expenseTitle').focus();
+          showToast(`${formatKRW(krw)}이 지출 금액에 적용되었습니다.`, 'success');
+        });
+
+        document.getElementById('btnCloseTransferModal').addEventListener('click', closeTransferModal);
+        document.getElementById('transferModal').addEventListener('click', e => {
+          if (e.target.id === 'transferModal') closeTransferModal();
+        });
+        document.getElementById('btnConfirmCopy').addEventListener('click', () => executeTransfer('copy'));
+        document.getElementById('btnConfirmMove').addEventListener('click', () => executeTransfer('move'));
+      }
+
+      // ============================
+      // 초기화 실행
+      // ============================
+      async function init() {
+        loadState();
+        bindEvents();
+        render();
+        updateSyncStatus('Firebase 로그인 중');
+
+        try {
+          let user = await waitForAuthInitialization();
+          if (!user) {
+            const credential = await signInAnonymously(firebaseAuth);
+            user = credential.user;
+          }
+          updateSyncStatus('Firebase 연결 중');
+          startRealtimeSync();
+        } catch (error) {
+          console.error('Firebase 초기화/로그인 실패:', error);
+          updateSyncStatus('연결 실패 · 설정 확인 필요', true);
+          updateSavedTime('Firebase 저장 대기 중');
+          showToast('Firebase 연결에 실패했습니다. 설정값·익명 인증·승인 도메인을 확인해주세요.', 'error');
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
