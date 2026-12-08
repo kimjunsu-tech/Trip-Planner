@@ -189,8 +189,8 @@
             </div>
           </div>
 
-          <!-- 메인 4개 탭 -->
-          <nav id="mainTabNav" class="grid grid-cols-2 sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+          <!-- 메인 5개 탭 -->
+          <nav id="mainTabNav" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
             <button type="button" data-tab="planner"
               class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
               <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
@@ -211,6 +211,12 @@
               class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
               <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
               <span>경비 & 정산</span>
+            </button>
+            <button type="button" data-tab="memos"
+              class="main-tab-btn col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="sticky-note" class="w-4 h-4 shrink-0"></i>
+              <span>여행 메모</span>
+              <span id="memosTabCountBadge" class="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">0</span>
             </button>
           </nav>
         </div>
@@ -596,15 +602,15 @@
             </div>
           </div>
 
-          <!-- 환율 계산 보조 위젯 -->
+          <!-- 환율 계산 보조 위젯 (외화 ↔ 원화 양방향) -->
           <div class="lg:col-span-4 bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl shadow-sm p-5 flex flex-col justify-between space-y-3">
             <div>
-              <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center justify-between mb-3 gap-2">
                 <h3 class="text-sm font-bold flex items-center gap-1.5">
                   <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
-                  <span>해외 통화 → 원화 환산기</span>
+                  <span>외화 ↔ 원화 환산기</span>
                 </h3>
-                <span class="text-[11px] text-indigo-200 bg-white/10 px-2 py-0.5 rounded-full">환율 수정 가능</span>
+                <span class="text-[11px] text-indigo-200 bg-white/10 px-2 py-0.5 rounded-full shrink-0">환율 수정 가능</span>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5 mb-2.5">
@@ -629,17 +635,48 @@
                 </div>
               </div>
 
-              <div>
-                <label for="fxAmount" class="block text-[11px] text-indigo-200 mb-1">외화 금액 입력</label>
-                <input id="fxAmount" type="number" step="any" min="0" placeholder="예: 4500"
-                  class="w-full bg-white/10 border border-white/20 text-white placeholder-indigo-300/60 text-sm font-bold rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <!-- 양방향 금액 입력 + 방향 전환 버튼 -->
+              <div class="space-y-2">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="fxAmount" class="block text-[11px] text-indigo-200">
+                      외화 금액 (<span id="fxForeignUnitLabel">JPY</span>)
+                    </label>
+                    <span id="fxForeignModeBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">기준 입력</span>
+                  </div>
+                  <input id="fxAmount" type="number" step="any" min="0" placeholder="예: 4500"
+                    class="w-full bg-white/10 border border-amber-400/70 text-white placeholder-indigo-300/60 text-sm font-bold rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 transition" />
+                </div>
+
+                <div class="flex items-center justify-between gap-2 py-0.5">
+                  <div class="h-px flex-1 bg-white/10"></div>
+                  <button id="btnSwapFx" type="button" title="환산 방향 전환 (외화 ↔ 원화)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-indigo-100 transition">
+                    <i data-lucide="arrow-up-down" class="w-3 h-3 text-amber-300"></i>
+                    <span id="fxDirectionLabel">외화 → 원화</span>
+                  </button>
+                  <div class="h-px flex-1 bg-white/10"></div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="fxKrwAmount" class="block text-[11px] text-indigo-200">원화 금액 (KRW)</label>
+                    <span id="fxKrwModeBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-indigo-200">자동 환산</span>
+                  </div>
+                  <div class="relative">
+                    <input id="fxKrwAmount" type="number" step="any" min="0" placeholder="예: 50000"
+                      class="w-full bg-white/10 border border-white/20 text-white placeholder-indigo-300/60 text-sm font-bold rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 transition" />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-indigo-200/80">원</span>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-              <div>
-                <span class="block text-[11px] text-indigo-200">원화 환산 결과</span>
-                <span id="fxResultText" class="text-lg font-extrabold text-amber-300">0원</span>
+              <div class="min-w-0">
+                <span class="block text-[11px] text-indigo-200">환산 결과 (원화 적용)</span>
+                <span id="fxResultText" class="block text-lg font-extrabold text-amber-300 truncate">0원</span>
+                <span id="fxSubResultText" class="block text-[11px] text-indigo-200/90 truncate">0 JPY</span>
               </div>
               <button id="btnApplyFx" type="button"
                 class="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold transition shrink-0">
@@ -651,12 +688,18 @@
 
         <!-- 지출 입력 폼 + 인원별 정산표 + 지출 내역 리스트 -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- 좌측: 지출 입력 폼 -->
+          <!-- 좌측: 지출 입력 / 수정 폼 -->
           <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
-              <i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i>
-              <span>지출 항목 등록</span>
-            </h2>
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="expenseFormTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i>
+                <span>지출 항목 등록</span>
+              </h2>
+              <button id="btnCancelExpenseEdit" type="button"
+                class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100 transition">
+                수정 취소
+              </button>
+            </div>
 
             <form id="expenseForm" class="space-y-4">
               <div>
@@ -665,6 +708,23 @@
                 </label>
                 <input id="expenseTitle" type="text" required placeholder="예: 숙소 3박, 저녁 식사, 개인 기념품"
                   class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="expenseDate" class="block text-xs font-semibold text-slate-600">
+                    지출 날짜 <span class="text-slate-400 font-normal">(선택)</span>
+                  </label>
+                  <span id="expenseDatePreviewBadge" class="text-[11px] font-semibold text-slate-400"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input id="expenseDate" type="date"
+                    class="w-full px-3.5 py-2.5 text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                  <button id="btnClearExpenseDate" type="button" title="지출 날짜 비우기"
+                    class="hidden shrink-0 p-2.5 rounded-xl bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -725,10 +785,10 @@
                 </select>
               </div>
 
-              <button type="submit"
+              <button id="btnSubmitExpense" type="submit"
                 class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
                 <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>지출 추가하기</span>
+                <span id="btnSubmitExpenseText">지출 추가하기</span>
               </button>
             </form>
           </div>
@@ -751,15 +811,229 @@
 
             <!-- 지출 내역 리스트 -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
-                  <span>지출 내역 리스트</span>
-                </h3>
-                <span id="expenseListCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0건</span>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
+                    <span>지출 내역 리스트</span>
+                  </h3>
+                  <span id="expenseListCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0건</span>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                  <select id="expenseDateFilter" aria-label="지출 날짜 필터"
+                    class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="all">전체 날짜</option>
+                  </select>
+                  <select id="expenseSortSelect" aria-label="지출 정렬 기준"
+                    class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="registered">등록순</option>
+                    <option value="date_desc">날짜 최신순</option>
+                    <option value="date_asc">날짜 오래된순</option>
+                  </select>
+                </div>
               </div>
               <div id="expenseListContainer"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 탭 5: 여행 메모 & 체크리스트 ================= -->
+      <section id="tab-memos" class="hidden space-y-5">
+        <!-- 상단 요약 통계 4개 카드 -->
+        <div id="memosSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 좌측 4컬럼: 메모 등록 / 수정 폼 -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 lg:sticky lg:top-6">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="memoFormTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="file-plus-2" class="w-5 h-5 text-indigo-600"></i>
+                <span>여행 메모 작성</span>
+              </h2>
+              <button id="btnCancelMemoEdit" type="button"
+                class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100 transition">
+                수정 취소
+              </button>
+            </div>
+
+            <form id="memoForm" class="space-y-3.5">
+              <!-- 제목 -->
+              <div>
+                <label for="memoTitle" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  메모 제목 <span class="text-rose-500">*</span>
+                </label>
+                <input id="memoTitle" type="text" required placeholder="예: 항공권/호텔 예약번호, 출국 준비물"
+                  class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <!-- 카테고리 선택 -->
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  카테고리 <span class="text-rose-500">*</span>
+                </span>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoCategory" value="booking" checked class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 peer-checked:border-indigo-400 transition">
+                      <i data-lucide="ticket" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>예약/바우처</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoCategory" value="packing" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 peer-checked:border-emerald-400 transition">
+                      <i data-lucide="list-checks" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>준비물/체크리스트</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoCategory" value="stay_transport" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-sky-50 peer-checked:text-sky-700 peer-checked:border-sky-400 transition">
+                      <i data-lucide="train-front" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>숙소/교통</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoCategory" value="shopping" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-pink-50 peer-checked:text-pink-700 peer-checked:border-pink-400 transition">
+                      <i data-lucide="shopping-bag" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>쇼핑</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoCategory" value="emergency" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 peer-checked:border-rose-400 transition">
+                      <i data-lucide="phone-call" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>비상연락처</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoCategory" value="etc" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-slate-200 peer-checked:text-slate-900 peer-checked:border-slate-500 transition">
+                      <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>기타</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 작성 유형 (일반 메모 / 체크리스트) -->
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-1.5">작성 유형</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoType" value="note" checked class="peer sr-only" />
+                    <div class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                      <i data-lucide="align-left" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>일반 메모</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="memoType" value="checklist" class="peer sr-only" />
+                    <div class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+                      <i data-lucide="check-square" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>체크리스트</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 일반 메모 본문 영역 -->
+              <div id="memoNoteBox">
+                <label for="memoContent" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  본문 내용 <span class="text-rose-500">*</span>
+                </label>
+                <textarea id="memoContent" rows="5" placeholder="예약번호, 체크인 방법, 비상 연락처, 현지 팁 등을 자유롭게 기록하세요."
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-y"></textarea>
+              </div>
+
+              <!-- 체크리스트 항목 입력 영역 -->
+              <div id="memoChecklistBox" class="hidden space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label for="memoChecklistItemInput" class="block text-xs font-semibold text-slate-600">
+                    체크리스트 항목 <span class="text-rose-500">*</span>
+                  </label>
+                  <span id="memoDraftCountBadge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0개 항목</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <input id="memoChecklistItemInput" type="text" placeholder="항목 입력 후 Enter 또는 추가 (줄바꿈 붙여넣기 가능)"
+                    class="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+                  <button id="btnAddChecklistItem" type="button"
+                    class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>추가</span>
+                  </button>
+                </div>
+
+                <div id="memoDraftItemsContainer" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll pr-0.5"></div>
+              </div>
+
+              <!-- 작성자 & 상단 고정 -->
+              <div class="grid grid-cols-2 gap-2.5 items-end">
+                <div>
+                  <label for="memoAuthor" class="block text-xs font-semibold text-slate-600 mb-1.5">작성자</label>
+                  <select id="memoAuthor"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                  </select>
+                </div>
+                <div>
+                  <label class="flex items-center justify-center gap-1.5 w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 cursor-pointer transition select-none">
+                    <input id="memoPinned" type="checkbox" class="rounded text-amber-500 focus:ring-amber-500" />
+                    <i data-lucide="pin" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span class="text-xs font-semibold text-slate-700">상단 고정</span>
+                  </label>
+                </div>
+              </div>
+
+              <button id="btnSubmitMemo" type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span id="btnSubmitMemoText">메모 저장하기</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- 우측 8컬럼: 검색·필터 + 메모 카드 리스트 -->
+          <div class="lg:col-span-8 space-y-4">
+            <!-- 검색 & 필터 컨트롤 박스 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <!-- 키워드 검색 -->
+                <div class="sm:col-span-6 relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="memoSearchInput" type="text" placeholder="제목, 본문, 체크리스트 항목, 작성자 검색..."
+                    class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                </div>
+
+                <!-- 유형 필터 -->
+                <div class="sm:col-span-3">
+                  <select id="memoTypeFilter" aria-label="메모 유형 필터"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="all">모든 유형</option>
+                    <option value="note">일반 메모</option>
+                    <option value="checklist">체크리스트</option>
+                  </select>
+                </div>
+
+                <!-- 정렬 (고정 메모 우선 + 최신순/카테고리순) -->
+                <div class="sm:col-span-3">
+                  <select id="memoSortSelect" aria-label="메모 정렬 기준"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="newest">고정 우선 · 최신순</option>
+                    <option value="category">고정 우선 · 카테고리순</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 카테고리 칩 필터 -->
+              <div id="memoCategoryChips" class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1"></div>
+            </div>
+
+            <!-- 메모 카드 리스트 -->
+            <div id="memosListContainer"></div>
           </div>
         </div>
       </section>
@@ -924,6 +1198,16 @@
         none: { label: '불필요', badgeClass: 'bg-slate-50 text-slate-500 border-slate-200' },
         needed: { label: '예약 필요', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
         done: { label: '예약 완료', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      };
+
+      // 여행 메모 카테고리 메타데이터 상수 정의
+      const MEMO_CATEGORIES = {
+        booking: { label: '예약/바우처', icon: 'ticket', order: 1, badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        packing: { label: '준비물/체크리스트', icon: 'list-checks', order: 2, badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        stay_transport: { label: '숙소/교통', icon: 'train-front', order: 3, badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' },
+        shopping: { label: '쇼핑', icon: 'shopping-bag', order: 4, badgeClass: 'bg-pink-50 text-pink-700 border-pink-200' },
+        emergency: { label: '비상연락처', icon: 'phone-call', order: 5, badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
+        etc: { label: '기타', icon: 'sticky-note', order: 6, badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' }
       };
 
       // URL에 room 값이 없으면 새 공유방을 만들고, 가능한 환경에서만 주소에 자동으로 붙입니다.
@@ -1133,6 +1417,55 @@
         return '';
       }
 
+      function getDefaultExpenseDate(trip) {
+        if (!trip || !trip.startDate) return '';
+        const todayYmd = formatYMD(new Date());
+        const effectiveEnd = trip.endDate || addDaysYMD(trip.startDate, trip.days - 1);
+        if (effectiveEnd && todayYmd >= trip.startDate && todayYmd <= effectiveEnd) {
+          return todayYmd;
+        }
+        return trip.startDate;
+      }
+
+      function getExpenseDateMeta(trip, ymd) {
+        const dt = parseYMD(ymd);
+        if (!dt) {
+          return {
+            hasDate: false,
+            ymd: '',
+            dayNumber: null,
+            label: '날짜 미지정',
+            badgeClass: 'bg-slate-100 text-slate-500 border-slate-200'
+          };
+        }
+        const mm = String(dt.getMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getDate()).padStart(2, '0');
+        const weekday = WEEKDAYS_KO[dt.getDay()];
+        const mmddLabel = `${mm}/${dd}(${weekday})`;
+
+        if (trip && trip.startDate) {
+          const diff = diffDaysYMD(trip.startDate, ymd);
+          if (diff !== null && diff >= 0 && diff < trip.days) {
+            const dayNum = diff + 1;
+            return {
+              hasDate: true,
+              ymd,
+              dayNumber: dayNum,
+              label: `${dayNum}일차 · ${mmddLabel}`,
+              badgeClass: 'bg-sky-50 text-sky-700 border-sky-200'
+            };
+          }
+        }
+
+        return {
+          hasDate: true,
+          ymd,
+          dayNumber: null,
+          label: `${ymd} (${weekday})`,
+          badgeClass: 'bg-slate-100 text-slate-700 border-slate-200'
+        };
+      }
+
       // ============================
       // 일반 유틸리티 함수
       // ============================
@@ -1208,6 +1541,7 @@
         const validPriorities = Object.keys(PLACE_PRIORITIES);
         const validStatuses = Object.keys(PLACE_STATUSES);
         const validReservations = Object.keys(PLACE_RESERVATIONS);
+        const validMemoCategories = Object.keys(MEMO_CATEGORIES);
 
         return {
           id: trip.id || generateId('trip'),
@@ -1248,6 +1582,7 @@
             ? trip.expenses.map(e => ({
                 id: e.id || generateId('exp'),
                 title: typeof e.title === 'string' ? e.title : '',
+                date: parseYMD(e.date) ? e.date : '',
                 amount: Math.max(0, Math.round(Number(e.amount) || 0)),
                 type: ['shared_all', 'shared_partial', 'personal'].includes(e.type) ? e.type : 'shared_all',
                 memberIndices: Array.isArray(e.memberIndices)
@@ -1257,6 +1592,33 @@
                   ? Math.min(MAX_MEMBERS - 1, Math.max(0, Number(e.personalMemberIndex)))
                   : 0
               }))
+            : [],
+          memos: Array.isArray(trip.memos)
+            ? trip.memos.map((m, idx) => {
+                const type = m.type === 'checklist' ? 'checklist' : 'note';
+                const createdAt = Number(m.createdAt) || (Date.now() - idx * 1000);
+                const updatedAt = Number(m.updatedAt) || createdAt;
+                return {
+                  id: m.id || generateId('memo'),
+                  title: typeof m.title === 'string' && m.title.trim() ? m.title : '제목 없음',
+                  category: validMemoCategories.includes(m.category) ? m.category : 'etc',
+                  type,
+                  content: typeof m.content === 'string' ? m.content : '',
+                  items: Array.isArray(m.items)
+                    ? m.items
+                        .map(it => ({
+                          id: (it && it.id) || generateId('chk'),
+                          text: it && typeof it.text === 'string' ? it.text.trim() : '',
+                          done: Boolean(it && it.done)
+                        }))
+                        .filter(it => it.text !== '')
+                    : [],
+                  pinned: Boolean(m.pinned),
+                  author: typeof m.author === 'string' && m.author.trim() ? m.author : '공통',
+                  createdAt,
+                  updatedAt
+                };
+              })
             : []
         };
       }
@@ -1363,10 +1725,54 @@
               memberCount: 3,
               members: osakaMembers,
               expenses: [
-                { id: generateId('exp'), title: '난바 호텔 3박 숙소비', amount: 720000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: '도톤보리 야키니쿠 저녁', amount: 135000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: 'USJ 익스프레스 패스 (민수·지영)', amount: 240000, type: 'shared_partial', memberIndices: [0, 1], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: '돈키호테 개인 기념품', amount: 68000, type: 'personal', memberIndices: [], personalMemberIndex: 2 }
+                { id: generateId('exp'), title: '난바 호텔 3박 숙소비', date: '2026-12-18', amount: 720000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: '도톤보리 야키니쿠 저녁', date: '2026-12-18', amount: 135000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: 'USJ 익스프레스 패스 (민수·지영)', date: '2026-12-19', amount: 240000, type: 'shared_partial', memberIndices: [0, 1], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: '돈키호테 개인 기념품', date: '2026-12-20', amount: 68000, type: 'personal', memberIndices: [], personalMemberIndex: 2 }
+              ],
+              memos: [
+                {
+                  id: generateId('memo'),
+                  title: '항공권 · 라피트 · 숙소 예약번호 모음',
+                  category: 'booking',
+                  type: 'note',
+                  content: '• 항공편: OZ112 (인천 08:30 → 간사이 10:20) / 예약번호: KIX8429\n• 라피트 특급열차: RPT-2049 (난바역 직통)\n• 난바 호텔 체크인: 15:00 (예약번호: HTL-99201, 얼리 짐보관 가능)',
+                  items: [],
+                  pinned: true,
+                  author: '민수',
+                  createdAt: now - 3000,
+                  updatedAt: now - 3000
+                },
+                {
+                  id: generateId('memo'),
+                  title: '출국 전 필수 준비물 체크리스트',
+                  category: 'packing',
+                  type: 'checklist',
+                  content: '',
+                  items: [
+                    { id: generateId('chk'), text: '여권 유효기간 확인 & e-티켓 출력', done: true },
+                    { id: generateId('chk'), text: 'Visit Japan Web 입국·세관 QR 캡처', done: true },
+                    { id: generateId('chk'), text: '일본 110V 돼지코 어댑터 & 멀티탭', done: true },
+                    { id: generateId('chk'), text: '엔화 현금 & 트래블로그/트래블월렛 충전', done: false },
+                    { id: generateId('chk'), text: '일본 eSIM 개통 및 USJ 익스프레스 QR 저장', done: false }
+                  ],
+                  pinned: true,
+                  author: '공통',
+                  createdAt: now - 2000,
+                  updatedAt: now - 2000
+                },
+                {
+                  id: generateId('memo'),
+                  title: '오사카 비상연락처 & 긴급 번호',
+                  category: 'emergency',
+                  type: 'note',
+                  content: '• 경찰: 110 / 구급·화재: 119\n• 주오사카 대한민국 총영사관: +81-6-4256-2345\n• 영사콜센터(24시간): +82-2-3210-0404',
+                  items: [],
+                  pinned: false,
+                  author: '지영',
+                  createdAt: now - 1000,
+                  updatedAt: now - 1000
+                }
               ]
             },
             {
@@ -1432,8 +1838,40 @@
               memberCount: 4,
               members: jejuMembers,
               expenses: [
-                { id: generateId('exp'), title: '렌터카 및 완전자차 보험', amount: 210000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: '서귀포 리조트 2박', amount: 540000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 }
+                { id: generateId('exp'), title: '렌터카 및 완전자차 보험', date: '2027-01-15', amount: 210000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
+                { id: generateId('exp'), title: '서귀포 리조트 2박', date: '2027-01-15', amount: 540000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 }
+              ],
+              memos: [
+                {
+                  id: generateId('memo'),
+                  title: '제주 렌터카 인수 & 리조트 안내',
+                  category: 'stay_transport',
+                  type: 'note',
+                  content: '• 제주공항 5번 게이트 앞 셔틀 탑승 (10분 간격)\n• 렌터카 완전자차 포함 / 운전자 2인 등록 예정\n• 서귀포 리조트 체크인 15:00 / 체크아웃 11:00 (주차 무료)',
+                  items: [],
+                  pinned: true,
+                  author: '아빠',
+                  createdAt: now - 2000,
+                  updatedAt: now - 2000
+                },
+                {
+                  id: generateId('memo'),
+                  title: '제주 가족여행 짐 챙기기',
+                  category: 'packing',
+                  type: 'checklist',
+                  content: '',
+                  items: [
+                    { id: generateId('chk'), text: '신분증 (공항 탑승 & 우도 배편 필수)', done: true },
+                    { id: generateId('chk'), text: '운전면허증 (실물 지참)', done: true },
+                    { id: generateId('chk'), text: '바람막이 외투 & 접이식 우산', done: false },
+                    { id: generateId('chk'), text: '보조배터리 & 차량용 충전 케이블', done: false },
+                    { id: generateId('chk'), text: '상비약 & 멀미약', done: false }
+                  ],
+                  pinned: false,
+                  author: '엄마',
+                  createdAt: now - 1000,
+                  updatedAt: now - 1000
+                }
               ]
             }
           ]
@@ -1457,7 +1895,21 @@
         placeCategoryFilter: 'all',
         placeStatusFilter: 'all',
         placeSort: 'priority',
-        placeToScheduleId: null
+        placeToScheduleId: null,
+        // 경비 & 정산 탭 상태
+        editingExpenseId: null,
+        expenseDateFilter: 'all',
+        expenseSort: 'registered',
+        expenseDateInitializedTripId: null,
+        expenseDateUserModified: false,
+        fxDirection: 'foreignToKrw',
+        // 여행 메모 탭 상태
+        editingMemoId: null,
+        memoSearch: '',
+        memoCategoryFilter: 'all',
+        memoTypeFilter: 'all',
+        memoSort: 'newest',
+        memoDraftItems: []
       };
       let fxRates = { ...DEFAULT_FX_RATES };
 
@@ -1697,16 +2149,23 @@
           placesBadge.textContent = String((trip.places || []).length);
         }
 
+        // 여행 메모 개수 배지 업데이트
+        const memosBadge = document.getElementById('memosTabCountBadge');
+        if (memosBadge) {
+          memosBadge.textContent = String((trip.memos || []).length);
+        }
+
         document.querySelectorAll('.main-tab-btn').forEach(btn => {
           const isActive = btn.dataset.tab === uiState.activeTab;
+          const spanClass = btn.dataset.tab === 'memos' ? 'col-span-2 sm:col-span-1 ' : '';
           if (isActive) {
-            btn.className = 'main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition';
+            btn.className = `main-tab-btn ${spanClass}inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition`;
           } else {
-            btn.className = 'main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+            btn.className = `main-tab-btn ${spanClass}inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition`;
           }
         });
 
-        ['planner', 'overview', 'places', 'expenses'].forEach(tab => {
+        ['planner', 'overview', 'places', 'expenses', 'memos'].forEach(tab => {
           const sec = document.getElementById(`tab-${tab}`);
           if (sec) sec.classList.toggle('hidden', uiState.activeTab !== tab);
         });
@@ -2337,7 +2796,80 @@
           </table>
         `;
 
-        document.getElementById('expenseListCount').textContent = `${trip.expenses.length}건`;
+        if (uiState.editingExpenseId && !trip.expenses.some(e => e.id === uiState.editingExpenseId)) {
+          resetExpenseForm();
+        }
+
+        // 날짜 필터 드롭다운 동기화
+        const dateCounts = {};
+        let undatedCount = 0;
+        trip.expenses.forEach(exp => {
+          if (exp.date && parseYMD(exp.date)) {
+            dateCounts[exp.date] = (dateCounts[exp.date] || 0) + 1;
+          } else {
+            undatedCount++;
+          }
+        });
+        const uniqueDates = Object.keys(dateCounts).sort((a, b) => a.localeCompare(b));
+
+        if (
+          uiState.expenseDateFilter !== 'all' &&
+          !(uiState.expenseDateFilter === 'undated' && undatedCount > 0) &&
+          !uniqueDates.includes(uiState.expenseDateFilter)
+        ) {
+          uiState.expenseDateFilter = 'all';
+        }
+
+        const dateFilterEl = document.getElementById('expenseDateFilter');
+        if (dateFilterEl) {
+          dateFilterEl.innerHTML = `
+            <option value="all" ${uiState.expenseDateFilter === 'all' ? 'selected' : ''}>전체 날짜 (${trip.expenses.length}건)</option>
+            ${uniqueDates.map(ymd => {
+              const meta = getExpenseDateMeta(trip, ymd);
+              return `<option value="${escapeHtml(ymd)}" ${uiState.expenseDateFilter === ymd ? 'selected' : ''}>${escapeHtml(meta.label)} (${dateCounts[ymd]}건)</option>`;
+            }).join('')}
+            ${undatedCount > 0 ? `<option value="undated" ${uiState.expenseDateFilter === 'undated' ? 'selected' : ''}>날짜 미지정 (${undatedCount}건)</option>` : ''}
+          `;
+        }
+
+        const sortSelectEl = document.getElementById('expenseSortSelect');
+        if (sortSelectEl) {
+          sortSelectEl.value = uiState.expenseSort;
+        }
+
+        // 필터링 및 정렬
+        const indexedExpenses = trip.expenses.map((exp, idx) => ({ exp, idx }));
+        const filteredExpenses = indexedExpenses.filter(({ exp }) => {
+          if (uiState.expenseDateFilter === 'all') return true;
+          if (uiState.expenseDateFilter === 'undated') return !exp.date || !parseYMD(exp.date);
+          return exp.date === uiState.expenseDateFilter;
+        });
+
+        filteredExpenses.sort((a, b) => {
+          if (uiState.expenseSort === 'registered') {
+            return a.idx - b.idx;
+          }
+          const aHas = Boolean(a.exp.date && parseYMD(a.exp.date));
+          const bHas = Boolean(b.exp.date && parseYMD(b.exp.date));
+          if (aHas && bHas) {
+            const cmp = uiState.expenseSort === 'date_desc'
+              ? b.exp.date.localeCompare(a.exp.date)
+              : a.exp.date.localeCompare(b.exp.date);
+            return cmp !== 0 ? cmp : a.idx - b.idx;
+          }
+          if (aHas && !bHas) return -1;
+          if (!aHas && bHas) return 1;
+          return a.idx - b.idx;
+        });
+
+        const countBadgeEl = document.getElementById('expenseListCount');
+        if (uiState.expenseDateFilter === 'all') {
+          countBadgeEl.textContent = `${trip.expenses.length}건`;
+        } else {
+          const filteredSum = filteredExpenses.reduce((acc, item) => acc + item.exp.amount, 0);
+          countBadgeEl.textContent = `${filteredExpenses.length} / ${trip.expenses.length}건 · ${formatKRW(filteredSum)}`;
+        }
+
         const listContainer = document.getElementById('expenseListContainer');
 
         if (trip.expenses.length === 0) {
@@ -2350,10 +2882,22 @@
               <p class="text-xs text-slate-500 mt-1">항공권, 숙소, 식비 등을 입력하면 자동으로 1/N 더치페이가 계산됩니다.</p>
             </div>
           `;
+        } else if (filteredExpenses.length === 0) {
+          listContainer.innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center py-10 px-4 border border-slate-200 rounded-2xl bg-slate-50/50">
+              <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
+                <i data-lucide="calendar-x" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">선택한 날짜 조건의 지출 내역이 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">날짜 필터를 전체 날짜로 변경해보세요.</p>
+            </div>
+          `;
         } else {
           listContainer.innerHTML = `
             <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-              ${trip.expenses.map(exp => {
+              ${filteredExpenses.map(({ exp }) => {
+                const dateMeta = getExpenseDateMeta(trip, exp.date);
+                const isEditing = exp.id === uiState.editingExpenseId;
                 let badgeHtml = '';
                 let detailText = '';
 
@@ -2377,17 +2921,33 @@
                   detailText = isExcluded ? '현재 인원 수 초과로 정산표 제외됨' : `${name} 단독 부담`;
                 }
 
+                const dateBadgeHtml = `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${dateMeta.badgeClass}" ${dateMeta.hasDate ? `title="${escapeHtml(dateMeta.ymd)}"` : ''}>
+                    <i data-lucide="calendar" class="w-3 h-3"></i>
+                    ${escapeHtml(dateMeta.label)}
+                  </span>
+                `;
+
                 return `
-                  <div class="p-3.5 bg-white hover:bg-slate-50/70 flex items-center justify-between gap-3 transition">
+                  <div class="p-3.5 flex items-center justify-between gap-3 transition ${
+                    isEditing
+                      ? 'bg-amber-50/60 ring-1 ring-inset ring-amber-300'
+                      : 'bg-white hover:bg-slate-50/70'
+                  }">
                     <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2 flex-wrap">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${dateBadgeHtml}
                         ${badgeHtml}
                         <span class="text-sm font-bold text-slate-900 break-words">${escapeHtml(exp.title)}</span>
                       </div>
                       <p class="text-xs text-slate-500 mt-1">${escapeHtml(detailText)}</p>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                      <span class="text-sm sm:text-base font-extrabold text-slate-900">${formatKRW(exp.amount)}</span>
+                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      <span class="text-sm sm:text-base font-extrabold text-slate-900 mr-1">${formatKRW(exp.amount)}</span>
+                      <button type="button" data-action="edit-expense" data-id="${escapeHtml(exp.id)}" title="지출 수정"
+                        class="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-800 transition">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                      </button>
                       <button type="button" data-action="delete-expense" data-id="${escapeHtml(exp.id)}" title="지출 삭제"
                         class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -2454,11 +3014,84 @@
 
         document.getElementById('splitAllHint').innerHTML =
           `현재 설정된 전체 <strong>${trip.memberCount}명</strong>에게 <strong>1/N 균등 분할</strong>됩니다.`;
+
+        if (!uiState.editingExpenseId && uiState.expenseDateInitializedTripId !== trip.id) {
+          const dateInput = document.getElementById('expenseDate');
+          if (dateInput && document.activeElement !== dateInput) {
+            dateInput.value = getDefaultExpenseDate(trip);
+          }
+          uiState.expenseDateInitializedTripId = trip.id;
+          uiState.expenseDateUserModified = false;
+        }
+        updateExpenseFormUI();
       }
 
       function renderExpenses() {
         renderExpenseControls(false);
         renderExpenseSummaryAndTables();
+      }
+
+      function isIntegerFxCurrency(currency) {
+        return currency === 'JPY' || currency === 'VND';
+      }
+
+      function roundForeignAmount(value, currency) {
+        if (!Number.isFinite(value) || value <= 0) return 0;
+        if (isIntegerFxCurrency(currency)) {
+          return Math.round(value);
+        }
+        return Math.round(value * 100) / 100;
+      }
+
+      function formatForeignDisplay(value, currency) {
+        const safeVal = roundForeignAmount(value, currency);
+        if (isIntegerFxCurrency(currency)) {
+          return `${safeVal.toLocaleString('ko-KR')} ${currency}`;
+        }
+        return `${safeVal.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+      }
+
+      function formatForeignInputValue(value, currency) {
+        const safeVal = roundForeignAmount(value, currency);
+        if (isIntegerFxCurrency(currency)) {
+          return String(safeVal);
+        }
+        return safeVal.toFixed(2);
+      }
+
+      function updateFxDirectionUI() {
+        const currency = document.getElementById('fxCurrency')?.value || 'JPY';
+        const isForeignSource = uiState.fxDirection === 'foreignToKrw';
+        const unitLabel = document.getElementById('fxForeignUnitLabel');
+        const dirLabel = document.getElementById('fxDirectionLabel');
+        const foreignBadge = document.getElementById('fxForeignModeBadge');
+        const krwBadge = document.getElementById('fxKrwModeBadge');
+        const foreignInput = document.getElementById('fxAmount');
+        const krwInput = document.getElementById('fxKrwAmount');
+
+        if (unitLabel) unitLabel.textContent = currency;
+        if (dirLabel) dirLabel.textContent = isForeignSource ? '외화 → 원화' : '원화 → 외화';
+
+        if (foreignBadge && krwBadge) {
+          if (isForeignSource) {
+            foreignBadge.textContent = '기준 입력';
+            foreignBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300';
+            krwBadge.textContent = '자동 환산';
+            krwBadge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-indigo-200';
+          } else {
+            foreignBadge.textContent = '자동 환산';
+            foreignBadge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-indigo-200';
+            krwBadge.textContent = '기준 입력';
+            krwBadge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300';
+          }
+        }
+
+        if (foreignInput && krwInput) {
+          foreignInput.classList.toggle('border-amber-400/70', isForeignSource);
+          foreignInput.classList.toggle('border-white/20', !isForeignSource);
+          krwInput.classList.toggle('border-amber-400/70', !isForeignSource);
+          krwInput.classList.toggle('border-white/20', isForeignSource);
+        }
       }
 
       function renderFxWidget() {
@@ -2470,12 +3103,493 @@
         updateFxResult();
       }
 
-      function updateFxResult() {
-        const rate = parseFloat(document.getElementById('fxRate').value) || 0;
-        const amount = parseFloat(document.getElementById('fxAmount').value) || 0;
-        const krw = Math.round(rate * amount);
-        document.getElementById('fxResultText').textContent = formatKRW(krw);
+      function updateFxResult(source = null) {
+        if (source === 'foreign') {
+          uiState.fxDirection = 'foreignToKrw';
+        } else if (source === 'krw') {
+          uiState.fxDirection = 'krwToForeign';
+        }
+
+        const currencyEl = document.getElementById('fxCurrency');
+        const rateEl = document.getElementById('fxRate');
+        const foreignEl = document.getElementById('fxAmount');
+        const krwEl = document.getElementById('fxKrwAmount');
+        const resultEl = document.getElementById('fxResultText');
+        const subResultEl = document.getElementById('fxSubResultText');
+
+        if (!currencyEl || !rateEl || !foreignEl || !krwEl || !resultEl) return 0;
+
+        const currency = currencyEl.value;
+        const rate = parseFloat(rateEl.value);
+        const hasValidRate = Number.isFinite(rate) && rate > 0;
+
+        updateFxDirectionUI();
+
+        let krw = 0;
+        let foreignDisplayVal = 0;
+
+        if (uiState.fxDirection === 'foreignToKrw') {
+          const foreignRaw = foreignEl.value.trim();
+          const foreignVal = parseFloat(foreignRaw);
+
+          if (foreignRaw === '' || !Number.isFinite(foreignVal) || foreignVal <= 0) {
+            krw = 0;
+            foreignDisplayVal = 0;
+            if (document.activeElement !== krwEl) krwEl.value = '';
+          } else if (!hasValidRate) {
+            krw = 0;
+            foreignDisplayVal = foreignVal;
+            if (document.activeElement !== krwEl) krwEl.value = '';
+          } else {
+            krw = Math.round(foreignVal * rate);
+            foreignDisplayVal = foreignVal;
+            if (document.activeElement !== krwEl) krwEl.value = String(krw);
+          }
+        } else {
+          const krwRaw = krwEl.value.trim();
+          const krwVal = parseFloat(krwRaw);
+
+          if (krwRaw === '' || !Number.isFinite(krwVal) || krwVal <= 0) {
+            krw = 0;
+            foreignDisplayVal = 0;
+            if (document.activeElement !== foreignEl) foreignEl.value = '';
+          } else {
+            krw = Math.round(krwVal);
+            if (!hasValidRate) {
+              foreignDisplayVal = 0;
+              if (document.activeElement !== foreignEl) foreignEl.value = '';
+            } else {
+              const rawForeign = krwVal / rate;
+              foreignDisplayVal = roundForeignAmount(rawForeign, currency);
+              if (document.activeElement !== foreignEl) {
+                foreignEl.value = formatForeignInputValue(rawForeign, currency);
+              }
+            }
+          }
+        }
+
+        resultEl.textContent = formatKRW(krw);
+        if (subResultEl) {
+          if (!hasValidRate) {
+            subResultEl.textContent = '환율을 0보다 크게 입력해주세요.';
+            subResultEl.className = 'block text-[11px] text-rose-300 truncate';
+          } else {
+            subResultEl.textContent = formatForeignDisplay(foreignDisplayVal, currency);
+            subResultEl.className = 'block text-[11px] text-indigo-200/90 truncate';
+          }
+        }
+
         return krw;
+      }
+
+      // ============================
+      // 여행 메모 탭 렌더링
+      // ============================
+      function formatMemoTimestamp(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return '';
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${min}`;
+      }
+
+      function getMemoPlainTextForCopy(memo) {
+        const lines = [`[${(MEMO_CATEGORIES[memo.category] || MEMO_CATEGORIES.etc).label}] ${memo.title}`];
+        if (memo.type === 'checklist') {
+          const items = Array.isArray(memo.items) ? memo.items : [];
+          const doneCount = items.filter(it => it.done).length;
+          lines.push(`진행률: ${doneCount}/${items.length} 완료`);
+          items.forEach(it => {
+            lines.push(`${it.done ? '[✓]' : '[ ]'} ${it.text}`);
+          });
+        } else if (memo.content && memo.content.trim()) {
+          lines.push(memo.content.trim());
+        }
+        return lines.join('\n');
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return ok;
+          } catch (__) {
+            return false;
+          }
+        }
+      }
+
+      function syncMemoTypeVisibility(type) {
+        const noteBox = document.getElementById('memoNoteBox');
+        const checklistBox = document.getElementById('memoChecklistBox');
+        if (noteBox) noteBox.classList.toggle('hidden', type !== 'note');
+        if (checklistBox) checklistBox.classList.toggle('hidden', type !== 'checklist');
+      }
+
+      function renderMemoDraftItems() {
+        const container = document.getElementById('memoDraftItemsContainer');
+        const countBadge = document.getElementById('memoDraftCountBadge');
+        if (!container) return;
+
+        const items = uiState.memoDraftItems || [];
+        if (countBadge) countBadge.textContent = `${items.length}개 항목`;
+
+        if (items.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-4 px-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-xs text-slate-400">
+              위 입력칸에 체크리스트 항목을 입력하고 추가해주세요.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = items.map((item, idx) => `
+          <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <input type="checkbox" data-draft-action="toggle" data-draft-id="${escapeHtml(item.id)}" ${item.done ? 'checked' : ''}
+              class="rounded text-emerald-600 focus:ring-emerald-500 shrink-0 cursor-pointer" />
+            <input type="text" data-draft-action="edit-text" data-draft-id="${escapeHtml(item.id)}" value="${escapeHtml(item.text)}"
+              aria-label="체크리스트 항목 ${idx + 1}"
+              class="flex-1 min-w-0 bg-transparent text-xs font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1.5 py-0.5 ${item.done ? 'line-through text-slate-400' : 'text-slate-800'}" />
+            <button type="button" data-draft-action="remove" data-draft-id="${escapeHtml(item.id)}" title="항목 삭제"
+              class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      function renderMemos() {
+        const trip = getActiveTrip();
+        const memos = trip.memos || [];
+
+        if (uiState.editingMemoId && !memos.some(m => m.id === uiState.editingMemoId)) {
+          resetMemoForm();
+        }
+
+        // 1. 상단 4개 요약 카드
+        const totalMemos = memos.length;
+        const pinnedCount = memos.filter(m => m.pinned).length;
+        const checklists = memos.filter(m => m.type === 'checklist');
+        const totalCheckItems = checklists.reduce((acc, m) => acc + (m.items || []).length, 0);
+        const doneCheckItems = checklists.reduce((acc, m) => acc + (m.items || []).filter(it => it.done).length, 0);
+        const usedCategoriesCount = new Set(memos.map(m => m.category)).size;
+
+        document.getElementById('memosSummaryCards').innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>총 여행 메모</span>
+              <i data-lucide="sticky-note" class="w-4 h-4 text-indigo-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-slate-900">${totalMemos}<span class="text-xs font-semibold text-slate-400 ml-1">건</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>상단 고정 메모</span>
+              <i data-lucide="pin" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-amber-600">${pinnedCount}<span class="text-xs font-semibold text-slate-400 ml-1">건</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>체크리스트 완료</span>
+              <i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-emerald-600">${doneCheckItems}<span class="text-xs font-semibold text-slate-400 ml-1">/ ${totalCheckItems}</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>사용 중인 분류</span>
+              <i data-lucide="folders" class="w-4 h-4 text-sky-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-sky-600">${usedCategoriesCount}<span class="text-xs font-semibold text-slate-400 ml-1">/ ${Object.keys(MEMO_CATEGORIES).length}</span></div>
+          </div>
+        `;
+
+        // 2. 폼 헤더, 작성자 셀렉트, 체크리스트 draft 동기화
+        const formTitle = document.getElementById('memoFormTitle');
+        const btnCancel = document.getElementById('btnCancelMemoEdit');
+        const btnSubmitText = document.getElementById('btnSubmitMemoText');
+
+        if (uiState.editingMemoId) {
+          formTitle.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-500"></i><span>여행 메모 수정</span>`;
+          btnCancel.classList.remove('hidden');
+          btnSubmitText.textContent = '수정 내용 저장';
+        } else {
+          formTitle.innerHTML = `<i data-lucide="file-plus-2" class="w-5 h-5 text-indigo-600"></i><span>여행 메모 작성</span>`;
+          btnCancel.classList.add('hidden');
+          btnSubmitText.textContent = '메모 저장하기';
+        }
+
+        const authorSelect = document.getElementById('memoAuthor');
+        const prevAuthor = authorSelect.value || '공통';
+        const activeMembers = trip.members.slice(0, trip.memberCount);
+        const authorOptions = ['공통', ...activeMembers];
+        if (prevAuthor && !authorOptions.includes(prevAuthor)) {
+          authorOptions.push(prevAuthor);
+        }
+        authorSelect.innerHTML = authorOptions
+          .map(name => `<option value="${escapeHtml(name)}" ${name === prevAuthor ? 'selected' : ''}>${escapeHtml(name)}</option>`)
+          .join('');
+
+        const checkedType = document.querySelector('input[name="memoType"]:checked')?.value || 'note';
+        syncMemoTypeVisibility(checkedType);
+        renderMemoDraftItems();
+
+        // 3. 검색/필터 컨트롤 동기화
+        const searchInput = document.getElementById('memoSearchInput');
+        if (document.activeElement !== searchInput) {
+          searchInput.value = uiState.memoSearch;
+        }
+        document.getElementById('memoTypeFilter').value = uiState.memoTypeFilter;
+        document.getElementById('memoSortSelect').value = uiState.memoSort;
+
+        // 4. 카테고리 칩 필터
+        const catCounts = {};
+        Object.keys(MEMO_CATEGORIES).forEach(k => { catCounts[k] = 0; });
+        memos.forEach(m => {
+          if (catCounts[m.category] !== undefined) catCounts[m.category]++;
+        });
+
+        const chipsContainer = document.getElementById('memoCategoryChips');
+        const allChipActive = uiState.memoCategoryFilter === 'all';
+        chipsContainer.innerHTML = `
+          <button type="button" data-memo-cat-filter="all"
+            class="memo-cat-chip shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              allChipActive
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">
+            <span>전체</span>
+            <span class="text-[11px] ${allChipActive ? 'text-indigo-100' : 'text-slate-400'}">${totalMemos}</span>
+          </button>
+          ${Object.entries(MEMO_CATEGORIES).map(([key, meta]) => {
+            const isActive = uiState.memoCategoryFilter === key;
+            return `
+              <button type="button" data-memo-cat-filter="${key}"
+                class="memo-cat-chip shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  isActive
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }">
+                <i data-lucide="${meta.icon}" class="w-3 h-3"></i>
+                <span>${meta.label}</span>
+                <span class="text-[11px] ${isActive ? 'text-indigo-100' : 'text-slate-400'}">${catCounts[key]}</span>
+              </button>
+            `;
+          }).join('')}
+        `;
+
+        // 5. 필터링 & 정렬 (고정 메모 항상 우선)
+        const keyword = uiState.memoSearch.trim().toLowerCase();
+        const filtered = memos.filter(m => {
+          if (uiState.memoCategoryFilter !== 'all' && m.category !== uiState.memoCategoryFilter) return false;
+          if (uiState.memoTypeFilter !== 'all' && m.type !== uiState.memoTypeFilter) return false;
+          if (keyword) {
+            const itemsText = (m.items || []).map(it => it.text).join(' ');
+            const catLabel = (MEMO_CATEGORIES[m.category] || MEMO_CATEGORIES.etc).label;
+            const hay = `${m.title} ${m.content} ${itemsText} ${m.author} ${catLabel}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+            return a.pinned ? -1 : 1;
+          }
+          if (uiState.memoSort === 'category') {
+            const oa = (MEMO_CATEGORIES[a.category] || MEMO_CATEGORIES.etc).order;
+            const ob = (MEMO_CATEGORIES[b.category] || MEMO_CATEGORIES.etc).order;
+            if (oa !== ob) return oa - ob;
+          }
+          return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+        });
+
+        // 6. 카드 리스트 렌더링
+        const listContainer = document.getElementById('memosListContainer');
+        if (memos.length === 0) {
+          listContainer.innerHTML = `
+            <div class="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">등록된 여행 메모가 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">왼쪽 폼에서 예약번호, 준비물 체크리스트, 비상연락처 등을 자유롭게 기록해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (filtered.length === 0) {
+          listContainer.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="search-x" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">조건에 맞는 여행 메모가 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">검색어나 카테고리·유형 필터를 변경해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listContainer.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${filtered.map(memo => {
+              const cat = MEMO_CATEGORIES[memo.category] || MEMO_CATEGORIES.etc;
+              const isEditing = memo.id === uiState.editingMemoId;
+              const isChecklist = memo.type === 'checklist';
+              const items = Array.isArray(memo.items) ? memo.items : [];
+              const doneCount = items.filter(it => it.done).length;
+              const totalCount = items.length;
+              const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+              const allDone = isChecklist && totalCount > 0 && doneCount === totalCount;
+              const timeLabel = formatMemoTimestamp(memo.updatedAt || memo.createdAt);
+
+              return `
+                <article class="rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+                  isEditing
+                    ? 'border-amber-400 bg-amber-50/40 ring-2 ring-amber-200'
+                    : memo.pinned
+                      ? 'border-amber-200/90 bg-gradient-to-b from-amber-50/35 to-white hover:border-amber-300 hover:shadow-sm'
+                      : 'border-slate-200/90 bg-white hover:border-indigo-300 hover:shadow-sm'
+                }">
+                  <div class="space-y-2.5">
+                    <!-- 상단 배지 + 고정 토글 버튼 -->
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${memo.pinned ? `
+                          <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            <i data-lucide="pin" class="w-3 h-3"></i>
+                            고정
+                          </span>
+                        ` : ''}
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${cat.badgeClass}">
+                          <i data-lucide="${cat.icon}" class="w-3 h-3"></i>
+                          ${cat.label}
+                        </span>
+                        ${isChecklist ? `
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
+                            allDone
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }">
+                            <i data-lucide="check-square" class="w-3 h-3"></i>
+                            ${doneCount}/${totalCount} 완료
+                          </span>
+                        ` : `
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                            <i data-lucide="align-left" class="w-3 h-3"></i>
+                            일반 메모
+                          </span>
+                        `}
+                      </div>
+
+                      <button type="button" data-memo-action="toggle-pin" data-id="${escapeHtml(memo.id)}"
+                        title="${memo.pinned ? '상단 고정 해제' : '상단에 고정'}"
+                        class="shrink-0 p-1.5 rounded-lg border transition ${
+                          memo.pinned
+                            ? 'bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-200'
+                            : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-amber-50 hover:text-amber-600'
+                        }">
+                        <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+
+                    <!-- 제목 -->
+                    <h3 class="text-base font-extrabold text-slate-900 leading-snug break-words">
+                      ${escapeHtml(memo.title)}
+                    </h3>
+
+                    <!-- 메타 정보 (작성자, 수정 시각) -->
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                      <span class="inline-flex items-center gap-1">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        ${escapeHtml(memo.author || '공통')}
+                      </span>
+                      ${timeLabel ? `
+                        <span class="inline-flex items-center gap-1">
+                          <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                          ${escapeHtml(timeLabel)}
+                        </span>
+                      ` : ''}
+                    </div>
+
+                    <!-- 본문 또는 체크리스트 -->
+                    ${isChecklist ? `
+                      <div class="space-y-2.5 pt-1">
+                        <div>
+                          <div class="flex items-center justify-between text-[11px] font-semibold mb-1">
+                            <span class="${allDone ? 'text-emerald-700' : 'text-slate-500'}">${allDone ? '모든 항목 완료!' : '체크리스트 진행률'}</span>
+                            <span class="${allDone ? 'text-emerald-700 font-bold' : 'text-slate-700'}">${doneCount}/${totalCount} 완료 (${progressPct}%)</span>
+                          </div>
+                          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300 ${allDone ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${progressPct}%"></div>
+                          </div>
+                        </div>
+
+                        <ul class="space-y-1.5">
+                          ${items.map(it => `
+                            <li>
+                              <label class="flex items-start gap-2 px-2.5 py-1.5 rounded-xl border transition cursor-pointer ${
+                                it.done
+                                  ? 'bg-emerald-50/50 border-emerald-100 text-slate-400'
+                                  : 'bg-slate-50/70 border-slate-100 hover:bg-indigo-50/40 text-slate-700'
+                              }">
+                                <input type="checkbox" data-memo-action="toggle-check" data-id="${escapeHtml(memo.id)}" data-item-id="${escapeHtml(it.id)}"
+                                  ${it.done ? 'checked' : ''}
+                                  class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 shrink-0 cursor-pointer" />
+                                <span class="text-xs leading-relaxed break-words ${it.done ? 'line-through' : 'font-medium'}">${escapeHtml(it.text)}</span>
+                              </label>
+                            </li>
+                          `).join('')}
+                        </ul>
+                      </div>
+                    ` : `
+                      <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-700 whitespace-pre-line leading-relaxed break-words">
+                        ${escapeHtml(memo.content || '')}
+                      </div>
+                    `}
+                  </div>
+
+                  <!-- 하단 액션 버튼 -->
+                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
+                    <button type="button" data-memo-action="copy" data-id="${escapeHtml(memo.id)}"
+                      class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      <span>내용 복사</span>
+                    </button>
+
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-memo-action="edit" data-id="${escapeHtml(memo.id)}" title="메모 수정"
+                        class="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-800 transition">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-memo-action="delete" data-id="${escapeHtml(memo.id)}" title="메모 삭제"
+                        class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
       }
 
       // ============================
@@ -2488,6 +3602,10 @@
         const activeMemberNames = trip.members.slice(0, trip.memberCount).join(', ');
         const rangeText = getTripDateRangeText(trip);
         const places = trip.places || [];
+        const memos = [...(trip.memos || [])].sort((a, b) => {
+          if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+          return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+        });
 
         let matrixChunksHtml = '';
         const chunkSize = 5;
@@ -2649,13 +3767,15 @@
               : `<table class="w-full text-xs border border-slate-300">
                   <thead>
                     <tr class="bg-slate-100">
+                      <th class="border border-slate-300 px-2 py-1.5 text-left whitespace-nowrap">날짜</th>
                       <th class="border border-slate-300 px-2 py-1.5 text-left">항목명</th>
                       <th class="border border-slate-300 px-2 py-1.5 text-left">구분</th>
-                      <th class="border border-slate-300 px-2 py-1.5 text-right">금액</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-right whitespace-nowrap">금액</th>
                     </tr>
                   </thead>
                   <tbody>
                     ${trip.expenses.map(exp => {
+                      const dateMeta = getExpenseDateMeta(trip, exp.date);
                       let typeLabel = '공통 1/N';
                       if (exp.type === 'shared_partial') {
                         const names = (exp.memberIndices || []).filter(i => i < trip.memberCount).map(i => trip.members[i]);
@@ -2665,14 +3785,54 @@
                       }
                       return `
                         <tr>
+                          <td class="border border-slate-300 px-2 py-1.5 whitespace-nowrap text-slate-600">${escapeHtml(dateMeta.label)}</td>
                           <td class="border border-slate-300 px-2 py-1.5 font-semibold">${escapeHtml(exp.title)}</td>
                           <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(typeLabel)}</td>
-                          <td class="border border-slate-300 px-2 py-1.5 text-right font-bold">${formatKRW(exp.amount)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5 text-right font-bold whitespace-nowrap">${formatKRW(exp.amount)}</td>
                         </tr>
                       `;
                     }).join('')}
                   </tbody>
                 </table>`
+            }
+          </div>
+        `;
+
+        const memosPrintHtml = `
+          <div class="mt-6 print-avoid-break">
+            <h2 class="text-base font-extrabold border-b border-slate-300 pb-1 mb-3">5. 여행 메모 & 체크리스트 (${memos.length}건)</h2>
+            ${memos.length === 0
+              ? `<p class="text-xs text-slate-400">등록된 여행 메모 없음</p>`
+              : `<div class="space-y-3">
+                  ${memos.map(m => {
+                    const catLabel = (MEMO_CATEGORIES[m.category] || MEMO_CATEGORIES.etc).label;
+                    const isChecklist = m.type === 'checklist';
+                    const items = Array.isArray(m.items) ? m.items : [];
+                    const doneCount = items.filter(it => it.done).length;
+                    return `
+                      <div class="border border-slate-300 rounded p-2.5 print-avoid-break">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1 mb-1.5">
+                          <div class="text-xs font-extrabold">
+                            ${m.pinned ? '[고정] ' : ''}[${escapeHtml(catLabel)}] ${escapeHtml(m.title)}
+                          </div>
+                          <div class="text-[11px] text-slate-500">
+                            작성자: ${escapeHtml(m.author || '공통')}${isChecklist ? ` · ${doneCount}/${items.length} 완료` : ''}
+                          </div>
+                        </div>
+                        ${isChecklist
+                          ? `<ul class="space-y-1 text-xs">
+                              ${items.map(it => `
+                                <li class="${it.done ? 'text-slate-400 line-through' : 'text-slate-800'}">
+                                  ${it.done ? '[✓]' : '[ ]'} ${escapeHtml(it.text)}
+                                </li>
+                              `).join('')}
+                            </ul>`
+                          : `<div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(m.content || '')}</div>`
+                        }
+                      </div>
+                    `;
+                  }).join('')}
+                </div>`
             }
           </div>
         `;
@@ -2690,6 +3850,7 @@
           ${detailedDaysHtml}
           ${placesPrintHtml}
           ${settlementHtml}
+          ${memosPrintHtml}
         `;
       }
 
@@ -2704,6 +3865,8 @@
         } else if (uiState.activeTab === 'expenses') {
           renderExpenses();
           renderFxWidget();
+        } else if (uiState.activeTab === 'memos') {
+          renderMemos();
         }
         refreshIcons();
       }
@@ -2759,6 +3922,209 @@
         const suggestedSelect = document.getElementById('placeSuggestedBy');
         if (suggestedSelect) suggestedSelect.value = item.suggestedBy || '공통';
         document.getElementById('placeName').focus();
+      }
+
+      function syncExpenseSplitVisibility(type) {
+        const splitAllHint = document.getElementById('splitAllHint');
+        const splitPartialBox = document.getElementById('splitPartialBox');
+        const splitPersonalBox = document.getElementById('splitPersonalBox');
+        if (splitAllHint) splitAllHint.classList.toggle('hidden', type !== 'shared_all');
+        if (splitPartialBox) splitPartialBox.classList.toggle('hidden', type !== 'shared_partial');
+        if (splitPersonalBox) splitPersonalBox.classList.toggle('hidden', type !== 'personal');
+      }
+
+      function updateExpenseDatePreview() {
+        const trip = getActiveTrip();
+        const dateInput = document.getElementById('expenseDate');
+        const badgeEl = document.getElementById('expenseDatePreviewBadge');
+        const clearBtn = document.getElementById('btnClearExpenseDate');
+        if (!dateInput) return;
+
+        const val = dateInput.value;
+        if (clearBtn) clearBtn.classList.toggle('hidden', !val);
+
+        if (badgeEl) {
+          if (!val) {
+            badgeEl.textContent = '날짜 미지정';
+            badgeEl.className = 'text-[11px] font-semibold text-slate-400';
+          } else {
+            const meta = getExpenseDateMeta(trip, val);
+            badgeEl.textContent = meta.label;
+            badgeEl.className = meta.dayNumber
+              ? 'text-[11px] font-bold text-sky-600'
+              : 'text-[11px] font-semibold text-slate-500';
+          }
+        }
+      }
+
+      function updateExpenseFormUI() {
+        const formTitle = document.getElementById('expenseFormTitle');
+        const btnCancel = document.getElementById('btnCancelExpenseEdit');
+        const btnSubmitText = document.getElementById('btnSubmitExpenseText');
+        if (formTitle && btnCancel && btnSubmitText) {
+          if (uiState.editingExpenseId) {
+            formTitle.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-500"></i><span>지출 항목 수정</span>`;
+            btnCancel.classList.remove('hidden');
+            btnSubmitText.textContent = '수정 내용 저장';
+          } else {
+            formTitle.innerHTML = `<i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i><span>지출 항목 등록</span>`;
+            btnCancel.classList.add('hidden');
+            btnSubmitText.textContent = '지출 추가하기';
+          }
+        }
+        updateExpenseDatePreview();
+      }
+
+      function resetExpenseForm() {
+        const trip = getActiveTrip();
+        uiState.editingExpenseId = null;
+        uiState.expenseDateInitializedTripId = trip ? trip.id : null;
+        uiState.expenseDateUserModified = false;
+
+        const titleInput = document.getElementById('expenseTitle');
+        const amountInput = document.getElementById('expenseAmount');
+        const dateInput = document.getElementById('expenseDate');
+        if (titleInput) titleInput.value = '';
+        if (amountInput) amountInput.value = '';
+        if (dateInput) dateInput.value = getDefaultExpenseDate(trip);
+
+        const defaultSplit = document.querySelector('input[name="splitType"][value="shared_all"]');
+        if (defaultSplit) defaultSplit.checked = true;
+        syncExpenseSplitVisibility('shared_all');
+
+        document.querySelectorAll('#partialMembersCheckboxes input[type="checkbox"]').forEach(cb => {
+          cb.checked = true;
+        });
+
+        updateExpenseFormUI();
+      }
+
+      function startEditExpense(expenseId) {
+        const trip = getActiveTrip();
+        const exp = trip.expenses.find(e => e.id === expenseId);
+        if (!exp) return;
+
+        uiState.editingExpenseId = exp.id;
+        uiState.expenseDateUserModified = true;
+
+        renderExpenseControls(false);
+
+        const titleInput = document.getElementById('expenseTitle');
+        const dateInput = document.getElementById('expenseDate');
+        const amountInput = document.getElementById('expenseAmount');
+        if (titleInput) titleInput.value = exp.title || '';
+        if (dateInput) dateInput.value = exp.date && parseYMD(exp.date) ? exp.date : '';
+        if (amountInput) amountInput.value = exp.amount > 0 ? formatNumber(exp.amount) : '';
+
+        const splitRadio = document.querySelector(`input[name="splitType"][value="${exp.type}"]`);
+        if (splitRadio) splitRadio.checked = true;
+        syncExpenseSplitVisibility(exp.type);
+
+        if (exp.type === 'shared_partial') {
+          const selected = new Set(exp.memberIndices || []);
+          document.querySelectorAll('#partialMembersCheckboxes input[type="checkbox"]').forEach(cb => {
+            cb.checked = selected.has(Number(cb.value));
+          });
+        } else if (exp.type === 'personal') {
+          const personalSelect = document.getElementById('personalMemberSelect');
+          if (personalSelect) {
+            const safeIdx = Math.min(Math.max(0, Number(exp.personalMemberIndex) || 0), Math.max(0, trip.memberCount - 1));
+            personalSelect.value = String(safeIdx);
+          }
+        }
+
+        updateExpenseFormUI();
+        renderExpenseSummaryAndTables();
+        refreshIcons();
+
+        if (titleInput) {
+          titleInput.focus();
+          titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function resetMemoForm() {
+        uiState.editingMemoId = null;
+        uiState.memoDraftItems = [];
+
+        const form = document.getElementById('memoForm');
+        if (form) form.reset();
+
+        const defaultCat = document.querySelector('input[name="memoCategory"][value="booking"]');
+        if (defaultCat) defaultCat.checked = true;
+        const defaultType = document.querySelector('input[name="memoType"][value="note"]');
+        if (defaultType) defaultType.checked = true;
+
+        const checklistInput = document.getElementById('memoChecklistItemInput');
+        if (checklistInput) checklistInput.value = '';
+        const pinnedInput = document.getElementById('memoPinned');
+        if (pinnedInput) pinnedInput.checked = false;
+
+        syncMemoTypeVisibility('note');
+        renderMemoDraftItems();
+      }
+
+      function addMemoChecklistDraftText(rawText) {
+        const lines = String(rawText || '')
+          .split(/\r?\n/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (lines.length === 0) return false;
+        lines.forEach(text => {
+          uiState.memoDraftItems.push({
+            id: generateId('chk'),
+            text,
+            done: false
+          });
+        });
+        return true;
+      }
+
+      function startEditMemo(memoId) {
+        const trip = getActiveTrip();
+        const item = (trip.memos || []).find(m => m.id === memoId);
+        if (!item) return;
+
+        uiState.editingMemoId = item.id;
+        uiState.memoDraftItems = item.type === 'checklist'
+          ? (item.items || []).map(it => ({ id: it.id || generateId('chk'), text: it.text || '', done: Boolean(it.done) }))
+          : [];
+
+        const titleInput = document.getElementById('memoTitle');
+        const contentInput = document.getElementById('memoContent');
+        const pinnedInput = document.getElementById('memoPinned');
+        const checklistInput = document.getElementById('memoChecklistItemInput');
+
+        if (titleInput) titleInput.value = item.title || '';
+        if (contentInput) contentInput.value = item.content || '';
+        if (pinnedInput) pinnedInput.checked = Boolean(item.pinned);
+        if (checklistInput) checklistInput.value = '';
+
+        const catRadio = document.querySelector(`input[name="memoCategory"][value="${item.category}"]`);
+        if (catRadio) catRadio.checked = true;
+        const typeRadio = document.querySelector(`input[name="memoType"][value="${item.type}"]`);
+        if (typeRadio) typeRadio.checked = true;
+
+        syncMemoTypeVisibility(item.type);
+        render();
+
+        const authorSelect = document.getElementById('memoAuthor');
+        if (authorSelect) {
+          const targetAuthor = item.author || '공통';
+          const exists = Array.from(authorSelect.options).some(opt => opt.value === targetAuthor);
+          if (!exists) {
+            const opt = document.createElement('option');
+            opt.value = targetAuthor;
+            opt.textContent = targetAuthor;
+            authorSelect.appendChild(opt);
+          }
+          authorSelect.value = targetAuthor;
+        }
+
+        if (titleInput) {
+          titleInput.focus();
+          titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       }
 
       // ============================
@@ -2930,8 +4296,16 @@
           uiState.placeCategoryFilter = 'all';
           uiState.placeStatusFilter = 'all';
           uiState.placeSearch = '';
+          uiState.expenseDateFilter = 'all';
+          uiState.expenseSort = 'registered';
+          uiState.memoSearch = '';
+          uiState.memoCategoryFilter = 'all';
+          uiState.memoTypeFilter = 'all';
+          uiState.memoSort = 'newest';
           resetScheduleForm();
           resetPlaceForm();
+          resetExpenseForm();
+          resetMemoForm();
           saveState();
           render();
         });
@@ -2948,13 +4322,22 @@
             budget: 1000000,
             memberCount: 2,
             members: defaultMembersArray(),
-            expenses: []
+            expenses: [],
+            memos: []
           });
           state.trips.push(newTrip);
           state.activeTripId = newTrip.id;
           uiState.activeDay = 1;
+          uiState.expenseDateFilter = 'all';
+          uiState.expenseSort = 'registered';
+          uiState.memoSearch = '';
+          uiState.memoCategoryFilter = 'all';
+          uiState.memoTypeFilter = 'all';
+          uiState.memoSort = 'newest';
           resetScheduleForm();
           resetPlaceForm();
+          resetExpenseForm();
+          resetMemoForm();
           saveState();
           render();
           showToast('새로운 여정이 생성되었습니다.', 'success');
@@ -2969,11 +4352,24 @@
           cloned.schedules = cloned.schedules.map(s => ({ ...s, id: generateId('sch') }));
           cloned.places = (cloned.places || []).map(p => ({ ...p, id: generateId('plc') }));
           cloned.expenses = cloned.expenses.map(e => ({ ...e, id: generateId('exp') }));
+          cloned.memos = (cloned.memos || []).map(m => ({
+            ...m,
+            id: generateId('memo'),
+            items: Array.isArray(m.items) ? m.items.map(it => ({ ...it, id: generateId('chk') })) : []
+          }));
           state.trips.push(cloned);
           state.activeTripId = cloned.id;
           uiState.activeDay = 1;
+          uiState.expenseDateFilter = 'all';
+          uiState.expenseSort = 'registered';
+          uiState.memoSearch = '';
+          uiState.memoCategoryFilter = 'all';
+          uiState.memoTypeFilter = 'all';
+          uiState.memoSort = 'newest';
           resetScheduleForm();
           resetPlaceForm();
+          resetExpenseForm();
+          resetMemoForm();
           saveState();
           render();
           showToast('현재 여정을 복제했습니다.', 'success');
@@ -2989,8 +4385,16 @@
           state.trips = state.trips.filter(t => t.id !== current.id);
           state.activeTripId = state.trips[0].id;
           uiState.activeDay = 1;
+          uiState.expenseDateFilter = 'all';
+          uiState.expenseSort = 'registered';
+          uiState.memoSearch = '';
+          uiState.memoCategoryFilter = 'all';
+          uiState.memoTypeFilter = 'all';
+          uiState.memoSort = 'newest';
           resetScheduleForm();
           resetPlaceForm();
+          resetExpenseForm();
+          resetMemoForm();
           saveState();
           render();
           showToast('여정이 삭제되었습니다.');
@@ -3010,6 +4414,9 @@
           if (!val) {
             trip.startDate = '';
             trip.endDate = '';
+            if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
+              uiState.expenseDateInitializedTripId = null;
+            }
             saveState();
             render();
             return;
@@ -3034,6 +4441,9 @@
             uiState.activeDay = trip.days;
             resetScheduleForm();
           }
+          if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
+            uiState.expenseDateInitializedTripId = null;
+          }
           saveState();
           render();
         });
@@ -3044,6 +4454,9 @@
           if (!val) {
             trip.startDate = '';
             trip.endDate = '';
+            if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
+              uiState.expenseDateInitializedTripId = null;
+            }
             saveState();
             render();
             return;
@@ -3071,6 +4484,9 @@
             uiState.activeDay = trip.days;
             resetScheduleForm();
           }
+          if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
+            uiState.expenseDateInitializedTripId = null;
+          }
           saveState();
           render();
         });
@@ -3079,6 +4495,9 @@
           const trip = getActiveTrip();
           trip.startDate = '';
           trip.endDate = '';
+          if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
+            uiState.expenseDateInitializedTripId = null;
+          }
           saveState();
           render();
           showToast('여행 날짜가 초기화되었습니다.');
@@ -3093,6 +4512,9 @@
           if (uiState.activeDay > trip.days) {
             uiState.activeDay = trip.days;
             resetScheduleForm();
+          }
+          if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
+            uiState.expenseDateInitializedTripId = null;
           }
           saveState();
           render();
@@ -3133,8 +4555,16 @@
                 trips
               };
               uiState.activeDay = 1;
+              uiState.expenseDateFilter = 'all';
+              uiState.expenseSort = 'registered';
+              uiState.memoSearch = '';
+              uiState.memoCategoryFilter = 'all';
+              uiState.memoTypeFilter = 'all';
+              uiState.memoSort = 'newest';
               resetScheduleForm();
               resetPlaceForm();
+              resetExpenseForm();
+              resetMemoForm();
               saveState();
               render();
               showToast('백업 데이터를 성공적으로 복원했습니다.', 'success');
@@ -3155,17 +4585,26 @@
 
         document.getElementById('btnResetTrip').addEventListener('click', () => {
           const trip = getActiveTrip();
-          if (!confirm(`"${trip.title}" 여정의 모든 일정, 가고 싶은 장소, 경비 내역을 초기화하시겠습니까?`)) return;
+          if (!confirm(`"${trip.title}" 여정의 모든 일정, 가고 싶은 장소, 경비 내역, 여행 메모를 초기화하시겠습니까?`)) return;
           trip.schedules = [];
           trip.places = [];
           trip.expenses = [];
+          trip.memos = [];
           trip.budget = 0;
           uiState.activeDay = 1;
+          uiState.expenseDateFilter = 'all';
+          uiState.expenseSort = 'registered';
+          uiState.memoSearch = '';
+          uiState.memoCategoryFilter = 'all';
+          uiState.memoTypeFilter = 'all';
+          uiState.memoSort = 'newest';
           resetScheduleForm();
           resetPlaceForm();
+          resetExpenseForm();
+          resetMemoForm();
           saveState();
           render();
-          showToast('현재 여정의 일정, 장소 및 경비 데이터가 초기화되었습니다.');
+          showToast('현재 여정의 일정, 장소, 경비 및 메모 데이터가 초기화되었습니다.');
         });
 
         document.getElementById('mainTabNav').addEventListener('click', e => {
@@ -3466,6 +4905,24 @@
           refreshIcons();
         });
 
+        document.getElementById('expenseDate').addEventListener('change', () => {
+          uiState.expenseDateUserModified = true;
+          updateExpenseDatePreview();
+        });
+
+        document.getElementById('btnClearExpenseDate').addEventListener('click', () => {
+          const dateInput = document.getElementById('expenseDate');
+          if (dateInput) dateInput.value = '';
+          uiState.expenseDateUserModified = true;
+          updateExpenseDatePreview();
+        });
+
+        document.getElementById('btnCancelExpenseEdit').addEventListener('click', () => {
+          resetExpenseForm();
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+        });
+
         document.getElementById('expenseAmount').addEventListener('input', e => {
           const val = parseDigits(e.target.value);
           e.target.value = val > 0 ? formatNumber(val) : '';
@@ -3473,10 +4930,7 @@
 
         document.getElementById('expenseForm').addEventListener('change', e => {
           if (e.target.name !== 'splitType') return;
-          const type = e.target.value;
-          document.getElementById('splitAllHint').classList.toggle('hidden', type !== 'shared_all');
-          document.getElementById('splitPartialBox').classList.toggle('hidden', type !== 'shared_partial');
-          document.getElementById('splitPersonalBox').classList.toggle('hidden', type !== 'personal');
+          syncExpenseSplitVisibility(e.target.value);
         });
 
         document.getElementById('btnToggleAllPartial').addEventListener('click', () => {
@@ -3489,6 +4943,8 @@
           e.preventDefault();
           const trip = getActiveTrip();
           const title = document.getElementById('expenseTitle').value.trim();
+          const rawDate = document.getElementById('expenseDate').value.trim();
+          const date = parseYMD(rawDate) ? rawDate : '';
           const amount = parseDigits(document.getElementById('expenseAmount').value);
           const type = document.querySelector('input[name="splitType"]:checked').value;
 
@@ -3511,33 +4967,67 @@
             personalMemberIndex = parseInt(document.getElementById('personalMemberSelect').value, 10) || 0;
           }
 
-          trip.expenses.unshift({
-            id: generateId('exp'),
-            title,
-            amount,
-            type,
-            memberIndices,
-            personalMemberIndex
-          });
+          if (uiState.editingExpenseId) {
+            const target = trip.expenses.find(exp => exp.id === uiState.editingExpenseId);
+            if (target) {
+              target.title = title;
+              target.date = date;
+              target.amount = amount;
+              target.type = type;
+              target.memberIndices = memberIndices;
+              target.personalMemberIndex = personalMemberIndex;
+              showToast('지출 내역이 수정되었습니다.', 'success');
+            }
+          } else {
+            trip.expenses.unshift({
+              id: generateId('exp'),
+              title,
+              date,
+              amount,
+              type,
+              memberIndices,
+              personalMemberIndex
+            });
+            showToast('지출 내역이 등록되었습니다.', 'success');
+          }
 
-          document.getElementById('expenseTitle').value = '';
-          document.getElementById('expenseAmount').value = '';
+          resetExpenseForm();
           saveState();
           renderExpenseSummaryAndTables();
           refreshIcons();
-          showToast('지출 내역이 등록되었습니다.', 'success');
+        });
+
+        document.getElementById('expenseDateFilter').addEventListener('change', e => {
+          uiState.expenseDateFilter = e.target.value;
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+        });
+
+        document.getElementById('expenseSortSelect').addEventListener('change', e => {
+          uiState.expenseSort = e.target.value;
+          renderExpenseSummaryAndTables();
+          refreshIcons();
         });
 
         document.getElementById('expenseListContainer').addEventListener('click', e => {
-          const btn = e.target.closest('button[data-action="delete-expense"]');
+          const btn = e.target.closest('button[data-action]');
           if (!btn) return;
+          const action = btn.dataset.action;
           const id = btn.dataset.id;
           const trip = getActiveTrip();
-          trip.expenses = trip.expenses.filter(exp => exp.id !== id);
-          saveState();
-          renderExpenseSummaryAndTables();
-          refreshIcons();
-          showToast('지출 항목이 삭제되었습니다.');
+
+          if (action === 'edit-expense') {
+            startEditExpense(id);
+          } else if (action === 'delete-expense') {
+            trip.expenses = trip.expenses.filter(exp => exp.id !== id);
+            if (uiState.editingExpenseId === id) {
+              resetExpenseForm();
+            }
+            saveState();
+            renderExpenseSummaryAndTables();
+            refreshIcons();
+            showToast('지출 항목이 삭제되었습니다.');
+          }
         });
 
         document.getElementById('fxCurrency').addEventListener('change', e => {
@@ -3556,12 +5046,27 @@
           updateFxResult();
         });
 
-        document.getElementById('fxAmount').addEventListener('input', updateFxResult);
+        document.getElementById('fxAmount').addEventListener('input', () => {
+          updateFxResult('foreign');
+        });
+
+        document.getElementById('fxKrwAmount').addEventListener('input', () => {
+          updateFxResult('krw');
+        });
+
+        document.getElementById('btnSwapFx').addEventListener('click', () => {
+          uiState.fxDirection = uiState.fxDirection === 'foreignToKrw' ? 'krwToForeign' : 'foreignToKrw';
+          updateFxResult();
+          const targetInput = uiState.fxDirection === 'foreignToKrw'
+            ? document.getElementById('fxAmount')
+            : document.getElementById('fxKrwAmount');
+          if (targetInput) targetInput.focus();
+        });
 
         document.getElementById('btnApplyFx').addEventListener('click', () => {
           const krw = updateFxResult();
-          if (krw <= 0) {
-            showToast('먼저 외화 금액을 입력해주세요.', 'error');
+          if (!Number.isFinite(krw) || krw <= 0) {
+            showToast('먼저 환산할 금액과 0보다 큰 환율을 입력해주세요.', 'error');
             return;
           }
           const amountInput = document.getElementById('expenseAmount');
@@ -3576,6 +5081,246 @@
         });
         document.getElementById('btnConfirmCopy').addEventListener('click', () => executeTransfer('copy'));
         document.getElementById('btnConfirmMove').addEventListener('click', () => executeTransfer('move'));
+
+        // ============================
+        // 여행 메모 탭 이벤트
+        // ============================
+        document.getElementById('memoForm').addEventListener('change', e => {
+          if (e.target.name !== 'memoType') return;
+          syncMemoTypeVisibility(e.target.value);
+          refreshIcons();
+        });
+
+        document.getElementById('btnAddChecklistItem').addEventListener('click', () => {
+          const input = document.getElementById('memoChecklistItemInput');
+          if (!input) return;
+          if (!addMemoChecklistDraftText(input.value)) {
+            showToast('추가할 체크리스트 항목을 입력해주세요.', 'error');
+            input.focus();
+            return;
+          }
+          input.value = '';
+          renderMemoDraftItems();
+          refreshIcons();
+          input.focus();
+        });
+
+        document.getElementById('memoChecklistItemInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            const input = e.target;
+            if (addMemoChecklistDraftText(input.value)) {
+              input.value = '';
+              renderMemoDraftItems();
+              refreshIcons();
+            }
+          }
+        });
+
+        document.getElementById('memoChecklistItemInput').addEventListener('paste', e => {
+          const text = e.clipboardData?.getData('text') || '';
+          if (text.includes('\n')) {
+            e.preventDefault();
+            if (addMemoChecklistDraftText(text)) {
+              renderMemoDraftItems();
+              refreshIcons();
+            }
+          }
+        });
+
+        document.getElementById('memoDraftItemsContainer').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-draft-action="remove"]');
+          if (!btn) return;
+          const draftId = btn.dataset.draftId;
+          uiState.memoDraftItems = uiState.memoDraftItems.filter(it => it.id !== draftId);
+          renderMemoDraftItems();
+          refreshIcons();
+        });
+
+        document.getElementById('memoDraftItemsContainer').addEventListener('change', e => {
+          const cb = e.target.closest('input[data-draft-action="toggle"]');
+          if (!cb) return;
+          const target = uiState.memoDraftItems.find(it => it.id === cb.dataset.draftId);
+          if (target) {
+            target.done = cb.checked;
+            renderMemoDraftItems();
+            refreshIcons();
+          }
+        });
+
+        document.getElementById('memoDraftItemsContainer').addEventListener('input', e => {
+          const textInput = e.target.closest('input[data-draft-action="edit-text"]');
+          if (!textInput) return;
+          const target = uiState.memoDraftItems.find(it => it.id === textInput.dataset.draftId);
+          if (target) target.text = textInput.value;
+        });
+
+        document.getElementById('memoForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const trip = getActiveTrip();
+          if (!Array.isArray(trip.memos)) trip.memos = [];
+
+          const title = document.getElementById('memoTitle').value.trim();
+          const category = document.querySelector('input[name="memoCategory"]:checked')?.value || 'etc';
+          const type = document.querySelector('input[name="memoType"]:checked')?.value || 'note';
+          const author = document.getElementById('memoAuthor').value || '공통';
+          const pinned = document.getElementById('memoPinned').checked;
+          const content = document.getElementById('memoContent').value.trim();
+
+          if (!title) {
+            showToast('메모 제목을 입력해주세요.', 'error');
+            document.getElementById('memoTitle').focus();
+            return;
+          }
+
+          let items = [];
+          if (type === 'note') {
+            if (!content) {
+              showToast('메모 본문 내용을 입력해주세요.', 'error');
+              document.getElementById('memoContent').focus();
+              return;
+            }
+          } else {
+            const pendingInput = document.getElementById('memoChecklistItemInput');
+            if (pendingInput && pendingInput.value.trim()) {
+              addMemoChecklistDraftText(pendingInput.value);
+              pendingInput.value = '';
+            }
+            items = uiState.memoDraftItems
+              .map(it => ({ id: it.id || generateId('chk'), text: String(it.text || '').trim(), done: Boolean(it.done) }))
+              .filter(it => it.text !== '');
+
+            if (items.length === 0) {
+              showToast('체크리스트 항목을 최소 1개 이상 추가해주세요.', 'error');
+              if (pendingInput) pendingInput.focus();
+              return;
+            }
+          }
+
+          const nowTs = Date.now();
+          if (uiState.editingMemoId) {
+            const target = trip.memos.find(m => m.id === uiState.editingMemoId);
+            if (target) {
+              target.title = title;
+              target.category = category;
+              target.type = type;
+              target.content = type === 'note' ? content : '';
+              target.items = type === 'checklist' ? items : [];
+              target.pinned = pinned;
+              target.author = author;
+              target.updatedAt = nowTs;
+              showToast('여행 메모가 수정되었습니다.', 'success');
+            }
+          } else {
+            trip.memos.unshift({
+              id: generateId('memo'),
+              title,
+              category,
+              type,
+              content: type === 'note' ? content : '',
+              items: type === 'checklist' ? items : [],
+              pinned,
+              author,
+              createdAt: nowTs,
+              updatedAt: nowTs
+            });
+            showToast(`"${title}" 메모가 저장되었습니다.`, 'success');
+          }
+
+          resetMemoForm();
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnCancelMemoEdit').addEventListener('click', () => {
+          resetMemoForm();
+          render();
+        });
+
+        document.getElementById('memoSearchInput').addEventListener('input', e => {
+          uiState.memoSearch = e.target.value;
+          renderMemos();
+          refreshIcons();
+        });
+
+        document.getElementById('memoTypeFilter').addEventListener('change', e => {
+          uiState.memoTypeFilter = e.target.value;
+          renderMemos();
+          refreshIcons();
+        });
+
+        document.getElementById('memoSortSelect').addEventListener('change', e => {
+          uiState.memoSort = e.target.value;
+          renderMemos();
+          refreshIcons();
+        });
+
+        document.getElementById('memoCategoryChips').addEventListener('click', e => {
+          const btn = e.target.closest('.memo-cat-chip');
+          if (!btn) return;
+          uiState.memoCategoryFilter = btn.dataset.memoCatFilter;
+          renderMemos();
+          refreshIcons();
+        });
+
+        document.getElementById('memosListContainer').addEventListener('change', e => {
+          const cb = e.target.closest('input[data-memo-action="toggle-check"]');
+          if (!cb) return;
+          const trip = getActiveTrip();
+          const memo = (trip.memos || []).find(m => m.id === cb.dataset.id);
+          if (!memo || !Array.isArray(memo.items)) return;
+          const item = memo.items.find(it => it.id === cb.dataset.itemId);
+          if (!item) return;
+
+          item.done = cb.checked;
+          memo.updatedAt = Date.now();
+          if (uiState.editingMemoId === memo.id) {
+            const draftTarget = uiState.memoDraftItems.find(it => it.id === item.id);
+            if (draftTarget) draftTarget.done = item.done;
+          }
+          saveState();
+          renderMemos();
+          refreshIcons();
+        });
+
+        document.getElementById('memosListContainer').addEventListener('click', async e => {
+          const btn = e.target.closest('button[data-memo-action]');
+          if (!btn) return;
+          const action = btn.dataset.memoAction;
+          const id = btn.dataset.id;
+          const trip = getActiveTrip();
+          const memo = (trip.memos || []).find(m => m.id === id);
+          if (!memo) return;
+
+          if (action === 'toggle-pin') {
+            memo.pinned = !memo.pinned;
+            if (uiState.editingMemoId === memo.id) {
+              const pinnedInput = document.getElementById('memoPinned');
+              if (pinnedInput) pinnedInput.checked = memo.pinned;
+            }
+            saveState();
+            renderMemos();
+            refreshIcons();
+            showToast(memo.pinned ? `"${memo.title}" 메모를 상단에 고정했습니다.` : `"${memo.title}" 상단 고정을 해제했습니다.`);
+          } else if (action === 'copy') {
+            const text = getMemoPlainTextForCopy(memo);
+            const ok = await copyTextToClipboard(text);
+            if (ok) {
+              showToast('메모 내용을 클립보드에 복사했습니다.', 'success');
+            } else {
+              showToast('클립보드 복사에 실패했습니다.', 'error');
+            }
+          } else if (action === 'edit') {
+            startEditMemo(id);
+          } else if (action === 'delete') {
+            if (!confirm(`"${memo.title}" 메모를 삭제하시겠습니까?`)) return;
+            trip.memos = trip.memos.filter(m => m.id !== id);
+            if (uiState.editingMemoId === id) resetMemoForm();
+            saveState();
+            render();
+            showToast(`"${memo.title}" 메모를 삭제했습니다.`);
+          }
+        });
       }
 
       // ============================
