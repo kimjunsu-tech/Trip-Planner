@@ -94,7 +94,7 @@
               </div>
               <div>
                 <h1 class="text-base font-bold text-slate-900 leading-tight">트립플래너</h1>
-                <p class="text-[11px] text-slate-500">다중 여정 · 일정 · 더치페이 정산</p>
+                <p class="text-[11px] text-slate-500">다중 여정 · 일정 · 장소 · 더치페이 정산</p>
               </div>
             </div>
 
@@ -189,21 +189,27 @@
             </div>
           </div>
 
-          <!-- 메인 3개 탭 -->
-          <nav id="mainTabNav" class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0">
+          <!-- 메인 4개 탭 -->
+          <nav id="mainTabNav" class="grid grid-cols-2 sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
             <button type="button" data-tab="planner"
-              class="main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="calendar-days" class="w-4 h-4"></i>
+              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
               <span>날짜별 일정</span>
             </button>
             <button type="button" data-tab="overview"
-              class="main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="table-2" class="w-4 h-4"></i>
+              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="table-2" class="w-4 h-4 shrink-0"></i>
               <span>전체 일정표</span>
             </button>
+            <button type="button" data-tab="places"
+              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+              <span>가고 싶은 장소</span>
+              <span id="placesTabCountBadge" class="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">0</span>
+            </button>
             <button type="button" data-tab="expenses"
-              class="main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="wallet" class="w-4 h-4"></i>
+              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
+              <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
               <span>경비 & 정산</span>
             </button>
           </nav>
@@ -314,7 +320,244 @@
         </div>
       </section>
 
-      <!-- ================= 탭 3: 여행 경비 & 더치페이 정산기 ================= -->
+      <!-- ================= 탭 3: 가고 싶은 장소 위시리스트 ================= -->
+      <section id="tab-places" class="hidden space-y-5">
+        <!-- 상단 요약 통계 4개 카드 -->
+        <div id="placesSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 좌측 4컬럼: 장소 등록 / 수정 폼 -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 lg:sticky lg:top-6">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="placeFormTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="map-pin-plus" class="w-5 h-5 text-indigo-600"></i>
+                <span>가고 싶은 장소 메모</span>
+              </h2>
+              <button id="btnCancelPlaceEdit" type="button"
+                class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100 transition">
+                수정 취소
+              </button>
+            </div>
+
+            <form id="placeForm" class="space-y-3.5">
+              <!-- 장소명 -->
+              <div>
+                <label for="placeName" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  가고 싶은 장소 <span class="text-rose-500">*</span>
+                </label>
+                <input id="placeName" type="text" required placeholder="예: 모토무라 규카츠 난바점"
+                  class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <!-- 지역 -->
+              <div>
+                <label for="placeRegion" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  지역 <span class="text-rose-500">*</span>
+                </label>
+                <input id="placeRegion" type="text" required list="placeRegionDatalist" placeholder="예: 난바, 도톤보리, 교토, 애월"
+                  class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                <datalist id="placeRegionDatalist"></datalist>
+              </div>
+
+              <!-- 카테고리 선택 (시각적 그리드 라디오) -->
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  카테고리 <span class="text-rose-500">*</span>
+                </span>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placeCategory" value="restaurant" checked class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-orange-50 peer-checked:text-orange-700 peer-checked:border-orange-400 transition">
+                      <i data-lucide="utensils" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>식당</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placeCategory" value="cafe" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-amber-50 peer-checked:text-amber-700 peer-checked:border-amber-400 transition">
+                      <i data-lucide="coffee" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>카페/디저트</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placeCategory" value="spot" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-sky-50 peer-checked:text-sky-700 peer-checked:border-sky-400 transition">
+                      <i data-lucide="camera" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>관광/명소</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placeCategory" value="amusement" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-purple-50 peer-checked:text-purple-700 peer-checked:border-purple-400 transition">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>놀이공원/액티비티</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placeCategory" value="shopping" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-pink-50 peer-checked:text-pink-700 peer-checked:border-pink-400 transition">
+                      <i data-lucide="shopping-bag" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>쇼핑</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placeCategory" value="stay" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-teal-50 peer-checked:text-teal-700 peer-checked:border-teal-400 transition">
+                      <i data-lucide="bed-double" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>숙소</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer col-span-2 sm:col-span-1 lg:col-span-2">
+                    <input type="radio" name="placeCategory" value="etc" class="peer sr-only" />
+                    <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-slate-200 peer-checked:text-slate-900 peer-checked:border-slate-500 transition">
+                      <i data-lucide="tag" class="w-3.5 h-3.5 shrink-0"></i>
+                      <span>기타</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 우선순위 -->
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-1.5">우선순위</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placePriority" value="must" class="peer sr-only" />
+                    <div class="text-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">
+                      필수 방문
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placePriority" value="high" checked class="peer sr-only" />
+                    <div class="text-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">
+                      추천
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="placePriority" value="normal" class="peer sr-only" />
+                    <div class="text-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 peer-checked:bg-slate-600 peer-checked:text-white peer-checked:border-slate-600 transition">
+                      여유 시
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 예약 여부 & 추천자 -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="placeReservation" class="block text-xs font-semibold text-slate-600 mb-1.5">예약 여부</label>
+                  <select id="placeReservation"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="none">불필요</option>
+                    <option value="needed">예약 필요</option>
+                    <option value="done">예약 완료</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="placeSuggestedBy" class="block text-xs font-semibold text-slate-600 mb-1.5">추천자</label>
+                  <select id="placeSuggestedBy"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                  </select>
+                </div>
+              </div>
+
+              <!-- 영업시간 & 예상 비용 -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="placeHours" class="block text-xs font-semibold text-slate-600 mb-1.5">영업시간 / 휴무일</label>
+                  <input id="placeHours" type="text" placeholder="11:00~22:00 / 수 휴무"
+                    class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                </div>
+                <div>
+                  <label for="placeCost" class="block text-xs font-semibold text-slate-600 mb-1.5">예상 비용 (원)</label>
+                  <div class="relative">
+                    <input id="placeCost" type="text" inputmode="numeric" placeholder="25,000"
+                      class="w-full pl-3 pr-7 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">원</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 지도 / 참고 링크 -->
+              <div>
+                <label for="placeLink" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  지도 / 참고 링크 <span class="text-slate-400 font-normal">(선택)</span>
+                </label>
+                <input id="placeLink" type="text" placeholder="https://maps.google.com/..."
+                  class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+
+              <!-- 메모 / 추천 메뉴 / 팁 -->
+              <div>
+                <label for="placeMemo" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                  메모 / 추천 메뉴 / 팁 <span class="text-slate-400 font-normal">(선택)</span>
+                </label>
+                <textarea id="placeMemo" rows="3" placeholder="시그니처 메뉴, 웨이팅 팁, 포토존 등을 자유롭게 적어두세요."
+                  class="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-none"></textarea>
+              </div>
+
+              <button id="btnSubmitPlace" type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                <span id="btnSubmitPlaceText">장소 저장하기</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- 우측 8컬럼: 필터링 + 카드 리스트 -->
+          <div class="lg:col-span-8 space-y-4">
+            <!-- 검색 & 필터 컨트롤 박스 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <!-- 검색창 -->
+                <div class="sm:col-span-5 relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="placeSearchInput" type="text" placeholder="장소명, 지역, 메모 검색..."
+                    class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                </div>
+
+                <!-- 지역 필터 -->
+                <div class="sm:col-span-3">
+                  <select id="placeRegionFilter"
+                    class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="all">모든 지역</option>
+                  </select>
+                </div>
+
+                <!-- 상태 필터 -->
+                <div class="sm:col-span-2">
+                  <select id="placeStatusFilter"
+                    class="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="all">모든 상태</option>
+                    <option value="want">후보</option>
+                    <option value="scheduled">일정 반영됨</option>
+                    <option value="visited">방문 완료</option>
+                  </select>
+                </div>
+
+                <!-- 정렬 -->
+                <div class="sm:col-span-2">
+                  <select id="placeSortSelect"
+                    class="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="priority">우선순위순</option>
+                    <option value="newest">최신순</option>
+                    <option value="region">지역순</option>
+                    <option value="category">카테고리순</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 카테고리 칩 필터 -->
+              <div id="placeCategoryChips" class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1"></div>
+            </div>
+
+            <!-- 장소 카드 리스트 -->
+            <div id="placesListContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 탭 4: 여행 경비 & 더치페이 정산기 ================= -->
       <section id="tab-expenses" class="hidden space-y-6">
 
         <!-- 상단 요약 대시보드 카드 -->
@@ -525,7 +768,7 @@
     <!-- 푸터 -->
     <footer class="border-t border-slate-200 bg-white mt-auto">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-        <span>여행 일정·경비는 Firebase에 공유되며, 연결된 참여자에게 자동 반영됩니다.</span>
+        <span>여행 일정·장소·경비는 Firebase에 공유되며, 연결된 참여자에게 자동 반영됩니다.</span>
         <div class="flex flex-wrap items-center justify-center gap-2">
           <span id="syncStatus" class="font-semibold text-amber-600">Firebase 연결 준비 중</span>
           <button id="btnCopyShareLink" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 transition">공유 링크 복사</button>
@@ -566,6 +809,48 @@
     </div>
   </div>
 
+  <!-- 가고 싶은 장소 -> 일정에 넣기 전용 모달 -->
+  <div id="placeToScheduleModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i>
+          <span>일정에 장소 추가</span>
+        </h3>
+        <button id="btnClosePlaceScheduleModal" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="placeToScheduleSummary" class="text-xs text-slate-700 bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-1"></div>
+
+      <form id="placeToScheduleForm" class="space-y-3.5">
+        <div>
+          <label for="placeScheduleDay" class="block text-xs font-semibold text-slate-600 mb-1.5">추가할 일차</label>
+          <select id="placeScheduleDay"
+            class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </select>
+        </div>
+        <div>
+          <label for="placeScheduleTime" class="block text-xs font-semibold text-slate-600 mb-1.5">방문 시간</label>
+          <input id="placeScheduleTime" type="time" value="12:00" required
+            class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelPlaceScheduleModal" type="button"
+            class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-bold transition">
+            취소
+          </button>
+          <button type="submit"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold transition shadow-sm">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>일정에 반영하기</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -596,6 +881,7 @@
 
       const STORAGE_KEY = 'multi_trip_planner_v1';
       const FX_STORAGE_KEY = 'multi_trip_planner_fx_v1';
+      const ROOM_STORAGE_KEY = 'multi_trip_planner_room_v1';
       const MAX_DAYS = 15;
       const MAX_MEMBERS = 10;
       const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
@@ -611,22 +897,80 @@
         GBP: 1750
       };
 
-      // URL에 room 값이 없으면 새 공유방을 만들고 주소에 자동으로 붙입니다.
-      // 참여자에게는 아래쪽의 [공유 링크 복사] 버튼으로 만들어진 전체 주소를 전달하세요.
+      // 가고 싶은 장소 메타데이터 상수 정의
+      const PLACE_CATEGORIES = {
+        restaurant: { label: '식당', icon: 'utensils', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200' },
+        cafe: { label: '카페/디저트', icon: 'coffee', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
+        spot: { label: '관광/명소', icon: 'camera', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' },
+        amusement: { label: '놀이공원/액티비티', icon: 'sparkles', badgeClass: 'bg-purple-50 text-purple-700 border-purple-200' },
+        shopping: { label: '쇼핑', icon: 'shopping-bag', badgeClass: 'bg-pink-50 text-pink-700 border-pink-200' },
+        stay: { label: '숙소', icon: 'bed-double', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200' },
+        etc: { label: '기타', icon: 'tag', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' }
+      };
+
+      const PLACE_PRIORITIES = {
+        must: { label: '필수 방문', order: 1, badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
+        high: { label: '추천', order: 2, badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
+        normal: { label: '여유 시', order: 3, badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' }
+      };
+
+      const PLACE_STATUSES = {
+        want: { label: '후보', icon: 'bookmark', next: 'scheduled', btnClass: 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100' },
+        scheduled: { label: '일정 반영됨', icon: 'calendar-check', next: 'visited', btnClass: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
+        visited: { label: '방문 완료', icon: 'check-circle-2', next: 'want', btnClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' }
+      };
+
+      const PLACE_RESERVATIONS = {
+        none: { label: '불필요', badgeClass: 'bg-slate-50 text-slate-500 border-slate-200' },
+        needed: { label: '예약 필요', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
+        done: { label: '예약 완료', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      };
+
+      // URL에 room 값이 없으면 새 공유방을 만들고, 가능한 환경에서만 주소에 자동으로 붙입니다.
       function getOrCreateRoomId() {
+        const isHttpProtocol = window.location.protocol === 'http:' || window.location.protocol === 'https:';
         const params = new URLSearchParams(window.location.search);
         let roomId = params.get('room');
-        if (!roomId) {
+
+        // blob: / file: 등 URL 쿼리 갱신이 제한된 환경에서는 localStorage에 저장된 방 ID를 재사용합니다.
+        if (!roomId && !isHttpProtocol) {
+          try {
+            const savedRoomId = localStorage.getItem(ROOM_STORAGE_KEY);
+            if (savedRoomId && /^[a-f0-9]{16,80}$/i.test(savedRoomId)) {
+              roomId = savedRoomId;
+            }
+          } catch (_) {}
+        }
+
+        if (!roomId || !/^[a-f0-9]{16,80}$/i.test(roomId)) {
           const bytes = new Uint8Array(18);
           window.crypto.getRandomValues(bytes);
           roomId = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-          params.set('room', roomId);
-          const query = params.toString();
-          window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+
+          try {
+            localStorage.setItem(ROOM_STORAGE_KEY, roomId);
+          } catch (_) {}
+
+          if (isHttpProtocol) {
+            params.set('room', roomId);
+            const query = params.toString();
+            try {
+              window.history.replaceState(
+                {},
+                '',
+                `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+              );
+            } catch (err) {
+              // 샌드박스 iframe 등 History API가 제한된 환경에서는 오류 없이 건너뜁니다.
+              console.warn('History replaceState skipped:', err);
+            }
+          }
+        } else {
+          try {
+            localStorage.setItem(ROOM_STORAGE_KEY, roomId);
+          } catch (_) {}
         }
-        if (!/^[a-f0-9]{16,80}$/i.test(roomId)) {
-          throw new Error('공유방 주소의 room 값이 올바르지 않습니다. 공유 링크를 다시 확인해주세요.');
-        }
+
         return roomId;
       }
 
@@ -660,7 +1004,6 @@
       }
 
       function startRealtimeSync() {
-        // 최초 데이터가 있으면 서버 데이터를 사용하고, 없으면 현재 브라우저 데이터를 최초 데이터로 올립니다.
         onValue(sharedStateRef, snapshot => {
           const remote = snapshot.val();
 
@@ -700,7 +1043,6 @@
           updateSyncStatus('데이터 읽기 실패 · 보안 규칙 확인', true);
         });
 
-        // 환율은 여행 데이터와 별도로 공유합니다.
         onValue(sharedFxRatesRef, snapshot => {
           const remoteRates = snapshot.val();
           if (remoteRates && typeof remoteRates === 'object') {
@@ -822,6 +1164,13 @@
         return cleaned ? parseInt(cleaned, 10) : 0;
       }
 
+      function normalizeUrl(url) {
+        const trimmed = String(url || '').trim();
+        if (!trimmed) return '';
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        return `https://${trimmed}`;
+      }
+
       function defaultMembersArray() {
         return Array.from({ length: MAX_MEMBERS }, (_, i) => `멤버${i + 1}`);
       }
@@ -855,6 +1204,11 @@
           startDate = addDaysYMD(endDate, -(days - 1));
         }
 
+        const validCategories = Object.keys(PLACE_CATEGORIES);
+        const validPriorities = Object.keys(PLACE_PRIORITIES);
+        const validStatuses = Object.keys(PLACE_STATUSES);
+        const validReservations = Object.keys(PLACE_RESERVATIONS);
+
         return {
           id: trip.id || generateId('trip'),
           title: typeof trip.title === 'string' && trip.title.trim() ? trip.title : '새 여행',
@@ -868,6 +1222,23 @@
                 time: typeof s.time === 'string' ? s.time : '09:00',
                 title: typeof s.title === 'string' ? s.title : '',
                 memo: typeof s.memo === 'string' ? s.memo : ''
+              }))
+            : [],
+          places: Array.isArray(trip.places)
+            ? trip.places.map((p, idx) => ({
+                id: p.id || generateId('plc'),
+                name: typeof p.name === 'string' ? p.name : '',
+                region: typeof p.region === 'string' ? p.region : '기타',
+                category: validCategories.includes(p.category) ? p.category : 'etc',
+                priority: validPriorities.includes(p.priority) ? p.priority : 'high',
+                status: validStatuses.includes(p.status) ? p.status : 'want',
+                reservation: validReservations.includes(p.reservation) ? p.reservation : 'none',
+                hours: typeof p.hours === 'string' ? p.hours : '',
+                estimatedCost: Math.max(0, Math.round(Number(p.estimatedCost) || 0)),
+                link: typeof p.link === 'string' ? p.link : '',
+                suggestedBy: typeof p.suggestedBy === 'string' && p.suggestedBy.trim() ? p.suggestedBy : '공통',
+                memo: typeof p.memo === 'string' ? p.memo : '',
+                createdAt: Number(p.createdAt) || (Date.now() - idx * 1000)
               }))
             : [],
           budget: Math.max(0, Number(trip.budget) || 0),
@@ -904,6 +1275,8 @@
         jejuMembers[2] = '나';
         jejuMembers[3] = '동생';
 
+        const now = Date.now();
+
         return {
           activeTripId: osakaId,
           trips: [
@@ -923,6 +1296,68 @@
                 { id: generateId('sch'), day: 3, time: '13:00', title: '교토 규카츠 점심 식사', memo: '웨이팅 30분 예상' },
                 { id: generateId('sch'), day: 4, time: '11:00', title: '쿠로몬 시장 브런치 & 면세 쇼핑', memo: '' },
                 { id: generateId('sch'), day: 4, time: '16:00', title: '공항 이동 및 귀국 수속', memo: '출발 2시간 30분 전 도착 목표' }
+              ],
+              places: [
+                {
+                  id: generateId('plc'),
+                  name: '모토무라 규카츠 난바점',
+                  region: '난바',
+                  category: 'restaurant',
+                  priority: 'must',
+                  status: 'want',
+                  reservation: 'none',
+                  hours: '11:00~22:00 / 연중무휴',
+                  estimatedCost: 22000,
+                  link: '',
+                  suggestedBy: '민수',
+                  memo: '오픈런 또는 애매한 오후 3~4시 방문 추천. 규카츠 정식 260g + 마 추가!',
+                  createdAt: now - 4000
+                },
+                {
+                  id: generateId('plc'),
+                  name: '유니버설 스튜디오 재팬 (USJ)',
+                  region: '유니버설시티',
+                  category: 'amusement',
+                  priority: 'must',
+                  status: 'scheduled',
+                  reservation: 'done',
+                  hours: '08:30~21:00',
+                  estimatedCost: 120000,
+                  link: 'https://www.usj.co.jp',
+                  suggestedBy: '공통',
+                  memo: '슈퍼 닌텐도 월드 확약권 시간 엄수, 해리포터 버터맥주 필수!',
+                  createdAt: now - 3000
+                },
+                {
+                  id: generateId('plc'),
+                  name: '% 아라비카 교토 아라시야마점',
+                  region: '교토',
+                  category: 'cafe',
+                  priority: 'high',
+                  status: 'want',
+                  reservation: 'none',
+                  hours: '09:00~18:00',
+                  estimatedCost: 8000,
+                  link: '',
+                  suggestedBy: '지영',
+                  memo: '교토 라떼 아이스 + 도게츠교 강변 뷰 포토존',
+                  createdAt: now - 2000
+                },
+                {
+                  id: generateId('plc'),
+                  name: '돈키호테 도톤보리점',
+                  region: '도톤보리',
+                  category: 'shopping',
+                  priority: 'normal',
+                  status: 'want',
+                  reservation: 'none',
+                  hours: '24시간 영업',
+                  estimatedCost: 50000,
+                  link: '',
+                  suggestedBy: '현우',
+                  memo: '여권 필수 지참(면세). 동전파스, 퍼펙트휩, 곤약젤리 구매 리스트 체크',
+                  createdAt: now - 1000
+                }
               ],
               budget: 2500000,
               memberCount: 3,
@@ -946,6 +1381,53 @@
                 { id: generateId('sch'), day: 2, time: '10:00', title: '성산일출봉 & 섭지코지 산책', memo: '바람막이 챙기기' },
                 { id: generateId('sch'), day: 3, time: '14:00', title: '동문시장 기념품 구매 후 공항 이동', memo: '감귤초콜릿, 오메기떡 구매' }
               ],
+              places: [
+                {
+                  id: generateId('plc'),
+                  name: '자매국수',
+                  region: '제주시',
+                  category: 'restaurant',
+                  priority: 'must',
+                  status: 'want',
+                  reservation: 'needed',
+                  hours: '09:00~18:00 / 수 휴무',
+                  estimatedCost: 11000,
+                  link: '',
+                  suggestedBy: '엄마',
+                  memo: '캐치테이블 원격 웨이팅 미리 걸기! 고기국수 & 돔베고기',
+                  createdAt: now - 3000
+                },
+                {
+                  id: generateId('plc'),
+                  name: '우도 (검멀레 해변 & 땅콩아이스크림)',
+                  region: '성산·우도',
+                  category: 'spot',
+                  priority: 'must',
+                  status: 'want',
+                  reservation: 'none',
+                  hours: '배편 08:00~17:00',
+                  estimatedCost: 25000,
+                  link: '',
+                  suggestedBy: '아빠',
+                  memo: '성산포항 여객터미널 신분증 필수 지참. 전기차 대여 고려',
+                  createdAt: now - 2000
+                },
+                {
+                  id: generateId('plc'),
+                  name: '아르떼뮤지엄 제주',
+                  region: '애월',
+                  category: 'amusement',
+                  priority: 'high',
+                  status: 'want',
+                  reservation: 'needed',
+                  hours: '10:00~20:00',
+                  estimatedCost: 17000,
+                  link: '',
+                  suggestedBy: '동생',
+                  memo: '비 오거나 바람 많이 불 때 실내 코스로 딱 좋음. 네이버 사전 예매 할인',
+                  createdAt: now - 1000
+                }
+              ],
               budget: 1800000,
               memberCount: 4,
               members: jejuMembers,
@@ -967,7 +1449,15 @@
         activeDay: 1,
         editingScheduleId: null,
         highlightScheduleId: null,
-        transferContext: null
+        transferContext: null,
+        // 가고 싶은 장소 탭 상태
+        editingPlaceId: null,
+        placeSearch: '',
+        placeRegionFilter: 'all',
+        placeCategoryFilter: 'all',
+        placeStatusFilter: 'all',
+        placeSort: 'priority',
+        placeToScheduleId: null
       };
       let fxRates = { ...DEFAULT_FX_RATES };
 
@@ -1014,7 +1504,6 @@
           showToast('브라우저 저장 공간이 부족하여 백업에 실패했습니다.', 'error');
         }
 
-        // Firebase에서 내려온 데이터를 다시 서버에 쓰는 무한 반복을 방지합니다.
         if (!firebaseReady || isApplyingRemoteState) return;
         clearTimeout(stateWriteTimer);
         stateWriteTimer = setTimeout(() => {
@@ -1202,18 +1691,24 @@
           btnDeleteTrip.classList.remove('opacity-50');
         }
 
+        // 가고 싶은 장소 개수 배지 업데이트
+        const placesBadge = document.getElementById('placesTabCountBadge');
+        if (placesBadge) {
+          placesBadge.textContent = String((trip.places || []).length);
+        }
+
         document.querySelectorAll('.main-tab-btn').forEach(btn => {
           const isActive = btn.dataset.tab === uiState.activeTab;
           if (isActive) {
-            btn.className = 'main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition';
+            btn.className = 'main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition';
           } else {
-            btn.className = 'main-tab-btn flex-1 xl:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+            btn.className = 'main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
           }
         });
 
-        ['planner', 'overview', 'expenses'].forEach(tab => {
+        ['planner', 'overview', 'places', 'expenses'].forEach(tab => {
           const sec = document.getElementById(`tab-${tab}`);
-          sec.classList.toggle('hidden', uiState.activeTab !== tab);
+          if (sec) sec.classList.toggle('hidden', uiState.activeTab !== tab);
         });
       }
 
@@ -1457,6 +1952,315 @@
         `;
       }
 
+      // ============================
+      // 가고 싶은 장소 탭 렌더링
+      // ============================
+      function renderPlaces() {
+        const trip = getActiveTrip();
+        const places = trip.places || [];
+
+        // 1. 상단 4개 요약 카드
+        const totalPlaces = places.length;
+        const mustCount = places.filter(p => p.priority === 'must').length;
+        const doneCount = places.filter(p => p.status === 'scheduled' || p.status === 'visited').length;
+        const regionCounts = {};
+        places.forEach(p => {
+          const r = (p.region || '기타').trim();
+          regionCounts[r] = (regionCounts[r] || 0) + 1;
+        });
+        const uniqueRegions = Object.keys(regionCounts).sort((a, b) => a.localeCompare(b, 'ko'));
+
+        document.getElementById('placesSummaryCards').innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>총 저장 장소</span>
+              <i data-lucide="map-pin" class="w-4 h-4 text-indigo-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-slate-900">${totalPlaces}<span class="text-xs font-semibold text-slate-400 ml-1">곳</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>필수 방문 장소</span>
+              <i data-lucide="star" class="w-4 h-4 text-rose-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-rose-600">${mustCount}<span class="text-xs font-semibold text-slate-400 ml-1">곳</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>일정 반영 · 완료</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-emerald-600">${doneCount}<span class="text-xs font-semibold text-slate-400 ml-1">/ ${totalPlaces}</span></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>등록된 지역</span>
+              <i data-lucide="map" class="w-4 h-4 text-sky-500"></i>
+            </div>
+            <div class="text-xl sm:text-2xl font-extrabold text-sky-600">${uniqueRegions.length}<span class="text-xs font-semibold text-slate-400 ml-1">개 지역</span></div>
+          </div>
+        `;
+
+        // 2. 폼 헤더, datalist, 추천자 셀렉트 동기화
+        const formTitle = document.getElementById('placeFormTitle');
+        const btnCancel = document.getElementById('btnCancelPlaceEdit');
+        const btnSubmitText = document.getElementById('btnSubmitPlaceText');
+
+        if (uiState.editingPlaceId) {
+          formTitle.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-500"></i><span>장소 정보 수정</span>`;
+          btnCancel.classList.remove('hidden');
+          btnSubmitText.textContent = '수정 내용 저장';
+        } else {
+          formTitle.innerHTML = `<i data-lucide="map-pin-plus" class="w-5 h-5 text-indigo-600"></i><span>가고 싶은 장소 메모</span>`;
+          btnCancel.classList.add('hidden');
+          btnSubmitText.textContent = '장소 저장하기';
+        }
+
+        const datalist = document.getElementById('placeRegionDatalist');
+        datalist.innerHTML = uniqueRegions.map(r => `<option value="${escapeHtml(r)}"></option>`).join('');
+
+        const suggestedSelect = document.getElementById('placeSuggestedBy');
+        const prevSuggested = suggestedSelect.value || '공통';
+        const activeMembers = trip.members.slice(0, trip.memberCount);
+        const suggestedOptions = ['공통', ...activeMembers];
+        suggestedSelect.innerHTML = suggestedOptions
+          .map(name => `<option value="${escapeHtml(name)}" ${name === prevSuggested ? 'selected' : ''}>${escapeHtml(name)}</option>`)
+          .join('');
+
+        // 3. 지역 필터 드롭다운 업데이트
+        const regionFilter = document.getElementById('placeRegionFilter');
+        if (uiState.placeRegionFilter !== 'all' && !uniqueRegions.includes(uiState.placeRegionFilter)) {
+          uiState.placeRegionFilter = 'all';
+        }
+        regionFilter.innerHTML = `
+          <option value="all" ${uiState.placeRegionFilter === 'all' ? 'selected' : ''}>모든 지역 (${totalPlaces})</option>
+          ${uniqueRegions.map(r => `<option value="${escapeHtml(r)}" ${uiState.placeRegionFilter === r ? 'selected' : ''}>${escapeHtml(r)} (${regionCounts[r]})</option>`).join('')}
+        `;
+
+        const searchInput = document.getElementById('placeSearchInput');
+        if (document.activeElement !== searchInput) {
+          searchInput.value = uiState.placeSearch;
+        }
+        document.getElementById('placeStatusFilter').value = uiState.placeStatusFilter;
+        document.getElementById('placeSortSelect').value = uiState.placeSort;
+
+        // 4. 카테고리 칩 필터
+        const catCounts = {};
+        Object.keys(PLACE_CATEGORIES).forEach(k => { catCounts[k] = 0; });
+        places.forEach(p => {
+          if (catCounts[p.category] !== undefined) catCounts[p.category]++;
+        });
+
+        const chipsContainer = document.getElementById('placeCategoryChips');
+        const allChipActive = uiState.placeCategoryFilter === 'all';
+        chipsContainer.innerHTML = `
+          <button type="button" data-cat-filter="all"
+            class="place-cat-chip shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              allChipActive
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">
+            <span>전체</span>
+            <span class="text-[11px] ${allChipActive ? 'text-indigo-100' : 'text-slate-400'}">${totalPlaces}</span>
+          </button>
+          ${Object.entries(PLACE_CATEGORIES).map(([key, meta]) => {
+            const isActive = uiState.placeCategoryFilter === key;
+            return `
+              <button type="button" data-cat-filter="${key}"
+                class="place-cat-chip shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  isActive
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }">
+                <i data-lucide="${meta.icon}" class="w-3 h-3"></i>
+                <span>${meta.label}</span>
+                <span class="text-[11px] ${isActive ? 'text-indigo-100' : 'text-slate-400'}">${catCounts[key]}</span>
+              </button>
+            `;
+          }).join('')}
+        `;
+
+        // 5. 필터링 및 정렬
+        const keyword = uiState.placeSearch.trim().toLowerCase();
+        let filtered = places.filter(p => {
+          if (uiState.placeRegionFilter !== 'all' && p.region !== uiState.placeRegionFilter) return false;
+          if (uiState.placeCategoryFilter !== 'all' && p.category !== uiState.placeCategoryFilter) return false;
+          if (uiState.placeStatusFilter !== 'all' && p.status !== uiState.placeStatusFilter) return false;
+          if (keyword) {
+            const hay = `${p.name} ${p.region} ${p.memo} ${p.suggestedBy}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (uiState.placeSort === 'priority') {
+            const pa = (PLACE_PRIORITIES[a.priority] || PLACE_PRIORITIES.normal).order;
+            const pb = (PLACE_PRIORITIES[b.priority] || PLACE_PRIORITIES.normal).order;
+            if (pa !== pb) return pa - pb;
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          }
+          if (uiState.placeSort === 'newest') {
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          }
+          if (uiState.placeSort === 'region') {
+            const cmp = (a.region || '').localeCompare(b.region || '', 'ko');
+            return cmp !== 0 ? cmp : (a.name || '').localeCompare(b.name || '', 'ko');
+          }
+          if (uiState.placeSort === 'category') {
+            const ca = (PLACE_CATEGORIES[a.category] || PLACE_CATEGORIES.etc).label;
+            const cb = (PLACE_CATEGORIES[b.category] || PLACE_CATEGORIES.etc).label;
+            const cmp = ca.localeCompare(cb, 'ko');
+            return cmp !== 0 ? cmp : (a.name || '').localeCompare(b.name || '', 'ko');
+          }
+          return 0;
+        });
+
+        // 6. 카드 리스트 렌더링
+        const listContainer = document.getElementById('placesListContainer');
+        if (places.length === 0) {
+          listContainer.innerHTML = `
+            <div class="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="map-pin-plus" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">아직 메모해 둔 장소가 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">왼쪽 폼에서 가고 싶은 맛집, 카페, 관광지, 놀이공원 등을 자유롭게 저장해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (filtered.length === 0) {
+          listContainer.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="search-x" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">조건에 맞는 장소가 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">검색어나 필터 조건을 변경해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listContainer.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${filtered.map(place => {
+              const cat = PLACE_CATEGORIES[place.category] || PLACE_CATEGORIES.etc;
+              const pri = PLACE_PRIORITIES[place.priority] || PLACE_PRIORITIES.normal;
+              const st = PLACE_STATUSES[place.status] || PLACE_STATUSES.want;
+              const resv = PLACE_RESERVATIONS[place.reservation] || PLACE_RESERVATIONS.none;
+              const isEditing = place.id === uiState.editingPlaceId;
+              const isVisited = place.status === 'visited';
+
+              const mapUrl = place.link && place.link.trim()
+                ? normalizeUrl(place.link)
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.region} ${place.name}`)}`;
+
+              return `
+                <article class="rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+                  isEditing
+                    ? 'border-amber-400 bg-amber-50/40 ring-2 ring-amber-200'
+                    : isVisited
+                      ? 'border-emerald-200 bg-emerald-50/20'
+                      : 'border-slate-200/90 bg-white hover:border-indigo-300 hover:shadow-sm'
+                }">
+                  <div class="space-y-2.5">
+                    <!-- 상단 배지 + 상태 빠른 토글 -->
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${cat.badgeClass}">
+                          <i data-lucide="${cat.icon}" class="w-3 h-3"></i>
+                          ${cat.label}
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                          <i data-lucide="map-pin" class="w-3 h-3 text-slate-500"></i>
+                          ${escapeHtml(place.region)}
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold border ${pri.badgeClass}">
+                          ${pri.label}
+                        </span>
+                        ${place.reservation !== 'none' ? `
+                          <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold border ${resv.badgeClass}">
+                            ${resv.label}
+                          </span>
+                        ` : ''}
+                      </div>
+
+                      <button type="button" data-place-action="cycle-status" data-id="${escapeHtml(place.id)}" title="클릭하여 상태 변경 (후보 → 일정 반영됨 → 방문 완료)"
+                        class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition ${st.btnClass}">
+                        <i data-lucide="${st.icon}" class="w-3 h-3"></i>
+                        <span>${st.label}</span>
+                      </button>
+                    </div>
+
+                    <!-- 장소명 -->
+                    <h3 class="text-base font-extrabold leading-snug break-words ${isVisited ? 'text-slate-500 line-through' : 'text-slate-900'}">
+                      ${escapeHtml(place.name)}
+                    </h3>
+
+                    <!-- 메타 정보 -->
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                      ${place.hours && place.hours.trim() ? `
+                        <span class="inline-flex items-center gap-1">
+                          <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                          ${escapeHtml(place.hours)}
+                        </span>
+                      ` : ''}
+                      ${place.estimatedCost > 0 ? `
+                        <span class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                          <i data-lucide="banknote" class="w-3.5 h-3.5 text-emerald-500"></i>
+                          예상 ${formatKRW(place.estimatedCost)}
+                        </span>
+                      ` : ''}
+                      <span class="inline-flex items-center gap-1">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        ${escapeHtml(place.suggestedBy || '공통')}
+                      </span>
+                    </div>
+
+                    <!-- 메모 -->
+                    ${place.memo && place.memo.trim() ? `
+                      <div class="px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-950 whitespace-pre-line leading-relaxed">
+                        ${escapeHtml(place.memo)}
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  <!-- 하단 액션 버튼 -->
+                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-place-action="add-to-schedule" data-id="${escapeHtml(place.id)}"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs">
+                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                        <span>일정에 넣기</span>
+                      </button>
+                      <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-700 transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>${place.link && place.link.trim() ? '참고 링크' : '구글 지도'}</span>
+                      </a>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-place-action="edit" data-id="${escapeHtml(place.id)}" title="장소 수정"
+                        class="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-800 transition">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-place-action="delete" data-id="${escapeHtml(place.id)}" title="장소 삭제"
+                        class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
       function renderExpenseSummaryAndTables() {
         const trip = getActiveTrip();
         const calc = calculateSettlement(trip);
@@ -1683,6 +2487,7 @@
         const daysData = Array.from({ length: trip.days }, (_, i) => getDaySchedules(trip, i + 1));
         const activeMemberNames = trip.members.slice(0, trip.memberCount).join(', ');
         const rangeText = getTripDateRangeText(trip);
+        const places = trip.places || [];
 
         let matrixChunksHtml = '';
         const chunkSize = 5;
@@ -1749,9 +2554,48 @@
           `;
         }).join('');
 
+        const placesPrintHtml = `
+          <div class="mt-6 print-avoid-break">
+            <h2 class="text-base font-extrabold border-b border-slate-300 pb-1 mb-3">3. 가고 싶은 장소 리스트 (${places.length}곳)</h2>
+            ${places.length === 0
+              ? `<p class="text-xs text-slate-400">등록된 가고 싶은 장소 없음</p>`
+              : `<table class="w-full text-xs border border-slate-300">
+                  <thead>
+                    <tr class="bg-slate-100">
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">장소명</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">지역</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">카테고리</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">우선순위</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">예약 / 영업시간</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-left">메모</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${places.map(p => {
+                      const catLabel = (PLACE_CATEGORIES[p.category] || PLACE_CATEGORIES.etc).label;
+                      const priLabel = (PLACE_PRIORITIES[p.priority] || PLACE_PRIORITIES.normal).label;
+                      const resvLabel = (PLACE_RESERVATIONS[p.reservation] || PLACE_RESERVATIONS.none).label;
+                      const infoStr = [resvLabel, p.hours].filter(Boolean).join(' / ');
+                      return `
+                        <tr>
+                          <td class="border border-slate-300 px-2 py-1.5 font-bold">${escapeHtml(p.name)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(p.region)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(catLabel)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(priLabel)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(infoStr || '-')}</td>
+                          <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(p.memo || '-')}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>`
+            }
+          </div>
+        `;
+
         const settlementHtml = `
           <div class="print-break-before">
-            <h2 class="text-base font-extrabold border-b-2 border-slate-800 pb-1.5 mb-3">여행 경비 & 인원별 최종 정산표</h2>
+            <h2 class="text-base font-extrabold border-b-2 border-slate-800 pb-1.5 mb-3">4. 여행 경비 & 인원별 최종 정산표</h2>
             <div class="grid grid-cols-3 gap-3 mb-4 text-xs">
               <div class="border border-slate-300 p-2.5 rounded">
                 <div class="text-slate-500">총 목표 예산</div>
@@ -1844,6 +2688,7 @@
           ${matrixChunksHtml}
           <h2 class="text-base font-extrabold border-b border-slate-300 pb-1 mt-6 mb-3">2. 날짜별 상세 일정</h2>
           ${detailedDaysHtml}
+          ${placesPrintHtml}
           ${settlementHtml}
         `;
       }
@@ -1854,6 +2699,8 @@
           renderPlanner();
         } else if (uiState.activeTab === 'overview') {
           renderOverview();
+        } else if (uiState.activeTab === 'places') {
+          renderPlaces();
         } else if (uiState.activeTab === 'expenses') {
           renderExpenses();
           renderFxWidget();
@@ -1862,7 +2709,7 @@
       }
 
       // ============================
-      // 일정 폼 초기화 & 수정 모드
+      // 일정 / 장소 폼 초기화 & 수정 모드
       // ============================
       function resetScheduleForm() {
         uiState.editingScheduleId = null;
@@ -1880,6 +2727,74 @@
         document.getElementById('scheduleMemo').value = item.memo || '';
         render();
         document.getElementById('scheduleTitle').focus();
+      }
+
+      function resetPlaceForm() {
+        uiState.editingPlaceId = null;
+        const form = document.getElementById('placeForm');
+        if (form) form.reset();
+        const defaultCat = document.querySelector('input[name="placeCategory"][value="restaurant"]');
+        if (defaultCat) defaultCat.checked = true;
+        const defaultPri = document.querySelector('input[name="placePriority"][value="high"]');
+        if (defaultPri) defaultPri.checked = true;
+      }
+
+      function startEditPlace(placeId) {
+        const trip = getActiveTrip();
+        const item = (trip.places || []).find(p => p.id === placeId);
+        if (!item) return;
+        uiState.editingPlaceId = item.id;
+        document.getElementById('placeName').value = item.name || '';
+        document.getElementById('placeRegion').value = item.region || '';
+        const catRadio = document.querySelector(`input[name="placeCategory"][value="${item.category}"]`);
+        if (catRadio) catRadio.checked = true;
+        const priRadio = document.querySelector(`input[name="placePriority"][value="${item.priority}"]`);
+        if (priRadio) priRadio.checked = true;
+        document.getElementById('placeReservation').value = item.reservation || 'none';
+        document.getElementById('placeHours').value = item.hours || '';
+        document.getElementById('placeCost').value = item.estimatedCost > 0 ? formatNumber(item.estimatedCost) : '';
+        document.getElementById('placeLink').value = item.link || '';
+        document.getElementById('placeMemo').value = item.memo || '';
+        render();
+        const suggestedSelect = document.getElementById('placeSuggestedBy');
+        if (suggestedSelect) suggestedSelect.value = item.suggestedBy || '공통';
+        document.getElementById('placeName').focus();
+      }
+
+      // ============================
+      // 장소 -> 일정에 넣기 모달 로직
+      // ============================
+      function openPlaceToScheduleModal(placeId) {
+        const trip = getActiveTrip();
+        const place = (trip.places || []).find(p => p.id === placeId);
+        if (!place) return;
+        uiState.placeToScheduleId = place.id;
+
+        const cat = PLACE_CATEGORIES[place.category] || PLACE_CATEGORIES.etc;
+        document.getElementById('placeToScheduleSummary').innerHTML = `
+          <div class="font-bold text-indigo-900 text-sm">${escapeHtml(place.name)}</div>
+          <div class="text-indigo-700">${escapeHtml(place.region)} · ${cat.label}${place.hours ? ` · ${escapeHtml(place.hours)}` : ''}</div>
+        `;
+
+        const daySelect = document.getElementById('placeScheduleDay');
+        daySelect.innerHTML = Array.from({ length: trip.days }, (_, i) => {
+          const d = i + 1;
+          const meta = getDayDateMeta(trip, d);
+          return `<option value="${d}" ${d === uiState.activeDay ? 'selected' : ''}>${d}일차${meta ? ` (${meta.fullLabel})` : ''}</option>`;
+        }).join('');
+
+        document.getElementById('placeScheduleTime').value = '12:00';
+        const modal = document.getElementById('placeToScheduleModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        refreshIcons();
+      }
+
+      function closePlaceToScheduleModal() {
+        const modal = document.getElementById('placeToScheduleModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        uiState.placeToScheduleId = null;
       }
 
       // ============================
@@ -1985,19 +2900,38 @@
       // ============================
       function bindEvents() {
         document.getElementById('btnCopyShareLink').addEventListener('click', async () => {
-          const shareUrl = window.location.href;
+          let shareUrl = window.location.href;
+          try {
+            if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+              const url = new URL(window.location.href);
+              url.searchParams.set('room', roomId);
+              shareUrl = url.toString();
+            }
+          } catch (_) {}
+
           try {
             await navigator.clipboard.writeText(shareUrl);
             showToast('같은 여행을 공유할 수 있는 링크를 복사했습니다.', 'success');
           } catch (error) {
-            window.prompt('아래 주소를 복사해 참여자에게 전달하세요.', shareUrl);
+            const tempInput = document.createElement('input');
+            tempInput.value = shareUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            tempInput.remove();
+            showToast('공유 링크를 클립보드에 복사했습니다.', 'success');
           }
         });
 
         document.getElementById('tripSelect').addEventListener('change', e => {
           state.activeTripId = e.target.value;
           uiState.activeDay = 1;
+          uiState.placeRegionFilter = 'all';
+          uiState.placeCategoryFilter = 'all';
+          uiState.placeStatusFilter = 'all';
+          uiState.placeSearch = '';
           resetScheduleForm();
+          resetPlaceForm();
           saveState();
           render();
         });
@@ -2010,6 +2944,7 @@
             endDate: '',
             days: 3,
             schedules: [],
+            places: [],
             budget: 1000000,
             memberCount: 2,
             members: defaultMembersArray(),
@@ -2019,6 +2954,7 @@
           state.activeTripId = newTrip.id;
           uiState.activeDay = 1;
           resetScheduleForm();
+          resetPlaceForm();
           saveState();
           render();
           showToast('새로운 여정이 생성되었습니다.', 'success');
@@ -2031,11 +2967,13 @@
           cloned.id = generateId('trip');
           cloned.title = `${current.title} (복사본)`;
           cloned.schedules = cloned.schedules.map(s => ({ ...s, id: generateId('sch') }));
+          cloned.places = (cloned.places || []).map(p => ({ ...p, id: generateId('plc') }));
           cloned.expenses = cloned.expenses.map(e => ({ ...e, id: generateId('exp') }));
           state.trips.push(cloned);
           state.activeTripId = cloned.id;
           uiState.activeDay = 1;
           resetScheduleForm();
+          resetPlaceForm();
           saveState();
           render();
           showToast('현재 여정을 복제했습니다.', 'success');
@@ -2052,6 +2990,7 @@
           state.activeTripId = state.trips[0].id;
           uiState.activeDay = 1;
           resetScheduleForm();
+          resetPlaceForm();
           saveState();
           render();
           showToast('여정이 삭제되었습니다.');
@@ -2065,7 +3004,6 @@
           if (opt) opt.textContent = formatTripOptionLabel(trip);
         });
 
-        // 여행 시작일 변경
         document.getElementById('tripStartDate').addEventListener('change', e => {
           const trip = getActiveTrip();
           const val = e.target.value;
@@ -2100,7 +3038,6 @@
           render();
         });
 
-        // 여행 종료일 변경
         document.getElementById('tripEndDate').addEventListener('change', e => {
           const trip = getActiveTrip();
           const val = e.target.value;
@@ -2138,7 +3075,6 @@
           render();
         });
 
-        // 여행 날짜 지우기 버튼
         document.getElementById('btnClearDates').addEventListener('click', () => {
           const trip = getActiveTrip();
           trip.startDate = '';
@@ -2148,7 +3084,6 @@
           showToast('여행 날짜가 초기화되었습니다.');
         });
 
-        // 전체 일수 변경 (시작일이 설정되어 있으면 종료일 자동 동기화)
         document.getElementById('tripDaysSelect').addEventListener('change', e => {
           const trip = getActiveTrip();
           trip.days = Math.min(MAX_DAYS, Math.max(1, parseInt(e.target.value, 10) || 1));
@@ -2199,6 +3134,7 @@
               };
               uiState.activeDay = 1;
               resetScheduleForm();
+              resetPlaceForm();
               saveState();
               render();
               showToast('백업 데이터를 성공적으로 복원했습니다.', 'success');
@@ -2219,15 +3155,17 @@
 
         document.getElementById('btnResetTrip').addEventListener('click', () => {
           const trip = getActiveTrip();
-          if (!confirm(`"${trip.title}" 여정의 모든 일정과 경비 내역을 초기화하시겠습니까?`)) return;
+          if (!confirm(`"${trip.title}" 여정의 모든 일정, 가고 싶은 장소, 경비 내역을 초기화하시겠습니까?`)) return;
           trip.schedules = [];
+          trip.places = [];
           trip.expenses = [];
           trip.budget = 0;
           uiState.activeDay = 1;
           resetScheduleForm();
+          resetPlaceForm();
           saveState();
           render();
-          showToast('현재 여정의 일정 및 경비 데이터가 초기화되었습니다.');
+          showToast('현재 여정의 일정, 장소 및 경비 데이터가 초기화되었습니다.');
         });
 
         document.getElementById('mainTabNav').addEventListener('click', e => {
@@ -2323,6 +3261,181 @@
           render();
         });
 
+        // ============================
+        // 가고 싶은 장소 탭 이벤트
+        // ============================
+        document.getElementById('placeCost').addEventListener('input', e => {
+          const val = parseDigits(e.target.value);
+          e.target.value = val > 0 ? formatNumber(val) : '';
+        });
+
+        document.getElementById('placeForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const trip = getActiveTrip();
+          if (!Array.isArray(trip.places)) trip.places = [];
+
+          const name = document.getElementById('placeName').value.trim();
+          const region = document.getElementById('placeRegion').value.trim();
+          const category = document.querySelector('input[name="placeCategory"]:checked')?.value || 'etc';
+          const priority = document.querySelector('input[name="placePriority"]:checked')?.value || 'high';
+          const reservation = document.getElementById('placeReservation').value || 'none';
+          const suggestedBy = document.getElementById('placeSuggestedBy').value || '공통';
+          const hours = document.getElementById('placeHours').value.trim();
+          const estimatedCost = parseDigits(document.getElementById('placeCost').value);
+          const link = document.getElementById('placeLink').value.trim();
+          const memo = document.getElementById('placeMemo').value.trim();
+
+          if (!name || !region) {
+            showToast('장소명과 지역을 입력해주세요.', 'error');
+            return;
+          }
+
+          if (uiState.editingPlaceId) {
+            const target = trip.places.find(p => p.id === uiState.editingPlaceId);
+            if (target) {
+              target.name = name;
+              target.region = region;
+              target.category = category;
+              target.priority = priority;
+              target.reservation = reservation;
+              target.suggestedBy = suggestedBy;
+              target.hours = hours;
+              target.estimatedCost = estimatedCost;
+              target.link = link;
+              target.memo = memo;
+              showToast('장소 정보가 수정되었습니다.', 'success');
+            }
+          } else {
+            trip.places.unshift({
+              id: generateId('plc'),
+              name,
+              region,
+              category,
+              priority,
+              status: 'want',
+              reservation,
+              hours,
+              estimatedCost,
+              link,
+              suggestedBy,
+              memo,
+              createdAt: Date.now()
+            });
+            showToast(`"${name}"이(가) 가고 싶은 장소에 저장되었습니다.`, 'success');
+          }
+
+          resetPlaceForm();
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnCancelPlaceEdit').addEventListener('click', () => {
+          resetPlaceForm();
+          render();
+        });
+
+        document.getElementById('placeSearchInput').addEventListener('input', e => {
+          uiState.placeSearch = e.target.value;
+          renderPlaces();
+          refreshIcons();
+        });
+
+        document.getElementById('placeRegionFilter').addEventListener('change', e => {
+          uiState.placeRegionFilter = e.target.value;
+          renderPlaces();
+          refreshIcons();
+        });
+
+        document.getElementById('placeStatusFilter').addEventListener('change', e => {
+          uiState.placeStatusFilter = e.target.value;
+          renderPlaces();
+          refreshIcons();
+        });
+
+        document.getElementById('placeSortSelect').addEventListener('change', e => {
+          uiState.placeSort = e.target.value;
+          renderPlaces();
+          refreshIcons();
+        });
+
+        document.getElementById('placeCategoryChips').addEventListener('click', e => {
+          const btn = e.target.closest('.place-cat-chip');
+          if (!btn) return;
+          uiState.placeCategoryFilter = btn.dataset.catFilter;
+          renderPlaces();
+          refreshIcons();
+        });
+
+        document.getElementById('placesListContainer').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-place-action]');
+          if (!btn) return;
+          const action = btn.dataset.placeAction;
+          const id = btn.dataset.id;
+          const trip = getActiveTrip();
+          const place = (trip.places || []).find(p => p.id === id);
+          if (!place) return;
+
+          if (action === 'cycle-status') {
+            const current = PLACE_STATUSES[place.status] || PLACE_STATUSES.want;
+            place.status = current.next;
+            saveState();
+            renderPlaces();
+            refreshIcons();
+            const nextLabel = (PLACE_STATUSES[place.status] || PLACE_STATUSES.want).label;
+            showToast(`"${place.name}" 상태를 [${nextLabel}](으)로 변경했습니다.`);
+          } else if (action === 'add-to-schedule') {
+            openPlaceToScheduleModal(id);
+          } else if (action === 'edit') {
+            startEditPlace(id);
+          } else if (action === 'delete') {
+            trip.places = trip.places.filter(p => p.id !== id);
+            if (uiState.editingPlaceId === id) resetPlaceForm();
+            saveState();
+            render();
+            showToast(`"${place.name}" 장소를 삭제했습니다.`);
+          }
+        });
+
+        document.getElementById('btnClosePlaceScheduleModal').addEventListener('click', closePlaceToScheduleModal);
+        document.getElementById('btnCancelPlaceScheduleModal').addEventListener('click', closePlaceToScheduleModal);
+        document.getElementById('placeToScheduleModal').addEventListener('click', e => {
+          if (e.target.id === 'placeToScheduleModal') closePlaceToScheduleModal();
+        });
+
+        document.getElementById('placeToScheduleForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const trip = getActiveTrip();
+          const place = (trip.places || []).find(p => p.id === uiState.placeToScheduleId);
+          if (!place) return;
+
+          const day = parseInt(document.getElementById('placeScheduleDay').value, 10) || 1;
+          const time = document.getElementById('placeScheduleTime').value || '12:00';
+          const resvLabel = place.reservation !== 'none' ? (PLACE_RESERVATIONS[place.reservation]?.label || '') : '';
+
+          const memoParts = [];
+          if (place.region) memoParts.push(`지역: ${place.region}`);
+          if (place.hours) memoParts.push(`영업시간: ${place.hours}`);
+          if (resvLabel) memoParts.push(`예약: ${resvLabel}`);
+          if (place.memo) memoParts.push(place.memo);
+
+          trip.schedules.push({
+            id: generateId('sch'),
+            day,
+            time,
+            title: place.name,
+            memo: memoParts.join(' / ')
+          });
+          place.status = 'scheduled';
+
+          saveState();
+          closePlaceToScheduleModal();
+          render();
+          showToast(`${day}일차 ${time} 일정에 "${place.name}"이(가) 추가되었습니다.`, 'success');
+        });
+
+        // ============================
+        // 경비 & 정산 이벤트
+        // ============================
         document.getElementById('budgetInput').addEventListener('input', e => {
           const val = parseDigits(e.target.value);
           e.target.value = val > 0 ? formatNumber(val) : '';
