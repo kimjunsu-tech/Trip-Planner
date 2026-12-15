@@ -146,15 +146,10 @@
               <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-600"></i>
               <span>인쇄 / PDF</span>
             </button>
-            <button id="btnResetTrip" type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span>현재 여정 초기화</span>
-            </button>
-          </div>
+            </div>
         </div>
 
-        <!-- 2행: 여정 제목 + 여행 기간(yyyy-mm-dd ~ yyyy-mm-dd) + 전체 일수 + 메인 탭 -->
+        <!-- 2행: 여정 제목 + 여행 기간(yyyy-mm-dd ~ yyyy-mm-dd) + 메인 탭 -->
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
           <div class="flex flex-wrap items-center gap-2.5 flex-1">
             <!-- 여정 제목 -->
@@ -178,14 +173,6 @@
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
-            </div>
-
-            <!-- 전체 일수 -->
-            <div class="flex items-center gap-2 shrink-0">
-              <label for="tripDaysSelect" class="text-xs font-semibold text-slate-500">전체 일수</label>
-              <select id="tripDaysSelect"
-                class="px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-              </select>
             </div>
           </div>
 
@@ -233,7 +220,6 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-bold uppercase tracking-wider text-slate-400">일차 선택</span>
-              <span id="plannerSummaryBadge" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full"></span>
             </div>
             <button id="btnOpenDayTransfer" type="button"
               class="inline-flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
@@ -296,7 +282,6 @@
             <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
               <div>
                 <h3 id="timelineHeading" class="text-lg font-bold text-slate-900">1일차 타임라인</h3>
-                <p class="text-xs text-slate-500 mt-0.5">시간순(00:00 → 23:59)으로 자동 정렬됩니다.</p>
               </div>
               <span id="timelineCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0개 일정</span>
             </div>
@@ -626,6 +611,7 @@
                     <option value="VND" class="text-slate-900">VND (베트남 동)</option>
                     <option value="CNY" class="text-slate-900">CNY (중국 위안)</option>
                     <option value="GBP" class="text-slate-900">GBP (영국 파운드)</option>
+                    <option value="OTHER" class="text-slate-900">기타 (직접 입력)</option>
                   </select>
                 </div>
                 <div>
@@ -803,7 +789,6 @@
                     <i data-lucide="calculator" class="w-5 h-5 text-emerald-600"></i>
                     <span>인원별 최종 정산표</span>
                   </h3>
-                  <p class="text-xs text-slate-500 mt-0.5">소수점 발생 시 원 단위 반올림(Math.round)으로 자동 계산됩니다.</p>
                 </div>
               </div>
               <div id="settlementTableContainer" class="overflow-x-auto custom-scroll"></div>
@@ -821,6 +806,12 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
+                  <select id="expenseStatusFilter" aria-label="지출 상태 필터"
+                    class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="all">전체</option>
+                    <option value="unpaid">미지출</option>
+                    <option value="paid">지출완료</option>
+                  </select>
                   <select id="expenseDateFilter" aria-label="지출 날짜 필터"
                     class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                     <option value="all">전체 날짜</option>
@@ -1168,7 +1159,8 @@
         THB: 40,
         VND: 0.055,
         CNY: 192,
-        GBP: 1750
+        GBP: 1750,
+        OTHER: 1
       };
 
       // 가고 싶은 장소 메타데이터 상수 정의
@@ -1590,7 +1582,8 @@
                   : [],
                 personalMemberIndex: Number.isInteger(Number(e.personalMemberIndex))
                   ? Math.min(MAX_MEMBERS - 1, Math.max(0, Number(e.personalMemberIndex)))
-                  : 0
+                  : 0,
+                paid: Boolean(e.paid)
               }))
             : [],
           memos: Array.isArray(trip.memos)
@@ -1725,10 +1718,10 @@
               memberCount: 3,
               members: osakaMembers,
               expenses: [
-                { id: generateId('exp'), title: '난바 호텔 3박 숙소비', date: '2026-12-18', amount: 720000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: '도톤보리 야키니쿠 저녁', date: '2026-12-18', amount: 135000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: 'USJ 익스프레스 패스 (민수·지영)', date: '2026-12-19', amount: 240000, type: 'shared_partial', memberIndices: [0, 1], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: '돈키호테 개인 기념품', date: '2026-12-20', amount: 68000, type: 'personal', memberIndices: [], personalMemberIndex: 2 }
+                { id: generateId('exp'), title: '난바 호텔 3박 숙소비', date: '2026-12-18', amount: 720000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0, paid: false },
+                { id: generateId('exp'), title: '도톤보리 야키니쿠 저녁', date: '2026-12-18', amount: 135000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0, paid: false },
+                { id: generateId('exp'), title: 'USJ 익스프레스 패스 (민수·지영)', date: '2026-12-19', amount: 240000, type: 'shared_partial', memberIndices: [0, 1], personalMemberIndex: 0, paid: false },
+                { id: generateId('exp'), title: '돈키호테 개인 기념품', date: '2026-12-20', amount: 68000, type: 'personal', memberIndices: [], personalMemberIndex: 2, paid: false }
               ],
               memos: [
                 {
@@ -1838,8 +1831,8 @@
               memberCount: 4,
               members: jejuMembers,
               expenses: [
-                { id: generateId('exp'), title: '렌터카 및 완전자차 보험', date: '2027-01-15', amount: 210000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 },
-                { id: generateId('exp'), title: '서귀포 리조트 2박', date: '2027-01-15', amount: 540000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0 }
+                { id: generateId('exp'), title: '렌터카 및 완전자차 보험', date: '2027-01-15', amount: 210000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0, paid: false },
+                { id: generateId('exp'), title: '서귀포 리조트 2박', date: '2027-01-15', amount: 540000, type: 'shared_all', memberIndices: [], personalMemberIndex: 0, paid: false }
               ],
               memos: [
                 {
@@ -1899,6 +1892,7 @@
         // 경비 & 정산 탭 상태
         editingExpenseId: null,
         expenseDateFilter: 'all',
+        expenseStatusFilter: 'all',
         expenseSort: 'registered',
         expenseDateInitializedTripId: null,
         expenseDateUserModified: false,
@@ -2130,12 +2124,6 @@
         const btnClearDates = document.getElementById('btnClearDates');
         btnClearDates.classList.toggle('hidden', !trip.startDate && !trip.endDate);
 
-        const daysSelect = document.getElementById('tripDaysSelect');
-        daysSelect.innerHTML = Array.from({ length: MAX_DAYS }, (_, i) => {
-          const d = i + 1;
-          return `<option value="${d}" ${d === trip.days ? 'selected' : ''}>${d}일차까지 (${d}일)</option>`;
-        }).join('');
-
         const btnDeleteTrip = document.getElementById('btnDeleteTrip');
         if (state.trips.length <= 1) {
           btnDeleteTrip.classList.add('opacity-50');
@@ -2175,12 +2163,6 @@
         const trip = getActiveTrip();
         if (uiState.activeDay > trip.days) uiState.activeDay = trip.days;
         if (uiState.activeDay < 1) uiState.activeDay = 1;
-
-        const totalValidSchedules = trip.schedules.filter(s => s.day <= trip.days).length;
-        const rangeText = getTripDateRangeText(trip);
-        document.getElementById('plannerSummaryBadge').textContent = rangeText
-          ? `${rangeText} · 총 ${trip.days}일 · ${totalValidSchedules}개 일정`
-          : `총 ${trip.days}일 · ${totalValidSchedules}개 일정`;
 
         const dayTabsContainer = document.getElementById('dayTabsContainer');
         dayTabsContainer.innerHTML = Array.from({ length: trip.days }, (_, i) => {
@@ -2725,6 +2707,12 @@
         const calc = calculateSettlement(trip);
         const isOver = calc.remainingBudget < 0;
         const usagePct = trip.budget > 0 ? Math.min(100, Math.round((calc.totalExpense / trip.budget) * 100)) : 0;
+        const paidExpenses = trip.expenses.filter(e => Boolean(e.paid));
+        const paidCount = paidExpenses.length;
+        const paidAmount = paidExpenses.reduce((acc, e) => acc + Math.max(0, Math.round(Number(e.amount) || 0)), 0);
+        const unpaidExpenses = trip.expenses.filter(e => !Boolean(e.paid));
+        const unpaidCount = unpaidExpenses.length;
+        const unpaidAmount = unpaidExpenses.reduce((acc, e) => acc + Math.max(0, Math.round(Number(e.amount) || 0)), 0);
 
         document.getElementById('expenseSummaryCards').innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
@@ -2747,6 +2735,22 @@
                 <div class="h-full rounded-full transition-all ${isOver ? 'bg-rose-500' : 'bg-indigo-600'}" style="width: ${usagePct}%"></div>
               </div>
               <div class="text-[11px] text-slate-500 mt-1">${trip.budget > 0 ? `예산 대비 ${Math.round((calc.totalExpense / trip.budget) * 100)}% 사용` : '목표 예산을 입력해보세요'}</div>
+              <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-100">
+                <div class="rounded-xl bg-amber-50/80 border border-amber-200/70 px-2.5 py-1.5">
+                  <div class="text-[11px] font-semibold text-amber-700 flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
+                    <span>지출예정 (${unpaidCount}건)</span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold text-amber-800 mt-0.5">${formatKRW(unpaidAmount)}</div>
+                </div>
+                <div class="rounded-xl bg-emerald-50/80 border border-emerald-200/70 px-2.5 py-1.5">
+                  <div class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
+                    <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i>
+                    <span>지출완료 (${paidCount}건)</span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold text-emerald-800 mt-0.5">${formatKRW(paidAmount)}</div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2832,6 +2836,17 @@
           `;
         }
 
+        const statusFilterEl = document.getElementById('expenseStatusFilter');
+        if (statusFilterEl) {
+          const paidTotalCount = trip.expenses.filter(e => Boolean(e.paid)).length;
+          const unpaidTotalCount = trip.expenses.length - paidTotalCount;
+          statusFilterEl.innerHTML = `
+            <option value="all" ${uiState.expenseStatusFilter === 'all' ? 'selected' : ''}>전체 (${trip.expenses.length}건)</option>
+            <option value="unpaid" ${uiState.expenseStatusFilter === 'unpaid' ? 'selected' : ''}>미지출 (${unpaidTotalCount}건)</option>
+            <option value="paid" ${uiState.expenseStatusFilter === 'paid' ? 'selected' : ''}>지출완료 (${paidTotalCount}건)</option>
+          `;
+        }
+
         const sortSelectEl = document.getElementById('expenseSortSelect');
         if (sortSelectEl) {
           sortSelectEl.value = uiState.expenseSort;
@@ -2840,6 +2855,8 @@
         // 필터링 및 정렬
         const indexedExpenses = trip.expenses.map((exp, idx) => ({ exp, idx }));
         const filteredExpenses = indexedExpenses.filter(({ exp }) => {
+          if (uiState.expenseStatusFilter === 'paid' && !exp.paid) return false;
+          if (uiState.expenseStatusFilter === 'unpaid' && exp.paid) return false;
           if (uiState.expenseDateFilter === 'all') return true;
           if (uiState.expenseDateFilter === 'undated') return !exp.date || !parseYMD(exp.date);
           return exp.date === uiState.expenseDateFilter;
@@ -2863,11 +2880,8 @@
         });
 
         const countBadgeEl = document.getElementById('expenseListCount');
-        if (uiState.expenseDateFilter === 'all') {
-          countBadgeEl.textContent = `${trip.expenses.length}건`;
-        } else {
-          const filteredSum = filteredExpenses.reduce((acc, item) => acc + item.exp.amount, 0);
-          countBadgeEl.textContent = `${filteredExpenses.length} / ${trip.expenses.length}건 · ${formatKRW(filteredSum)}`;
+        if (uiState.expenseDateFilter === 'all' && uiState.expenseStatusFilter === 'all') {
+          countBadgeEl.textContent = `${trip.expenses.length}건`; } else { const filteredSum = filteredExpenses.reduce((acc, item) => acc + item.exp.amount, 0); countBadgeEl.textContent = `${filteredExpenses.length} / ${trip.expenses.length}건 · ${formatKRW(filteredSum)}`;
         }
 
         const listContainer = document.getElementById('expenseListContainer');
@@ -2888,8 +2902,8 @@
               <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
                 <i data-lucide="calendar-x" class="w-5 h-5"></i>
               </div>
-              <p class="text-sm font-bold text-slate-700">선택한 날짜 조건의 지출 내역이 없습니다.</p>
-              <p class="text-xs text-slate-500 mt-1">날짜 필터를 전체 날짜로 변경해보세요.</p>
+              <p class="text-sm font-bold text-slate-700">선택한 조건의 지출 내역이 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">상태 또는 날짜 필터를 전체로 변경해보세요.</p>
             </div>
           `;
         } else {
@@ -2898,6 +2912,7 @@
               ${filteredExpenses.map(({ exp }) => {
                 const dateMeta = getExpenseDateMeta(trip, exp.date);
                 const isEditing = exp.id === uiState.editingExpenseId;
+                const isPaid = Boolean(exp.paid);
                 let badgeHtml = '';
                 let detailText = '';
 
@@ -2921,6 +2936,10 @@
                   detailText = isExcluded ? '현재 인원 수 초과로 정산표 제외됨' : `${name} 단독 부담`;
                 }
 
+                const paidBadgeHtml = isPaid
+                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3 h-3"></i>지출완료</span>`
+                  : '';
+
                 const dateBadgeHtml = `
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${dateMeta.badgeClass}" ${dateMeta.hasDate ? `title="${escapeHtml(dateMeta.ymd)}"` : ''}>
                     <i data-lucide="calendar" class="w-3 h-3"></i>
@@ -2929,21 +2948,25 @@
                 `;
 
                 return `
-                  <div class="p-3.5 flex items-center justify-between gap-3 transition ${
-                    isEditing
-                      ? 'bg-amber-50/60 ring-1 ring-inset ring-amber-300'
-                      : 'bg-white hover:bg-slate-50/70'
-                  }">
+                  <div data-expense-toggle-id="${escapeHtml(exp.id)}" title="클릭하여 지출완료 상태 전환"
+                    class="p-3.5 flex items-center justify-between gap-3 transition cursor-pointer select-none ${
+                      isEditing
+                        ? 'bg-amber-50/60 ring-1 ring-inset ring-amber-300'
+                        : isPaid
+                          ? 'bg-emerald-50/70 hover:bg-emerald-50'
+                          : 'bg-white hover:bg-slate-50/70'
+                    }">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
+                        ${paidBadgeHtml}
                         ${dateBadgeHtml}
                         ${badgeHtml}
-                        <span class="text-sm font-bold text-slate-900 break-words">${escapeHtml(exp.title)}</span>
+                        <span class="text-sm font-bold break-words ${isPaid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(exp.title)}</span>
                       </div>
                       <p class="text-xs text-slate-500 mt-1">${escapeHtml(detailText)}</p>
                     </div>
                     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <span class="text-sm sm:text-base font-extrabold text-slate-900 mr-1">${formatKRW(exp.amount)}</span>
+                      <span class="text-sm sm:text-base font-extrabold mr-1 ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatKRW(exp.amount)}</span>
                       <button type="button" data-action="edit-expense" data-id="${escapeHtml(exp.id)}" title="지출 수정"
                         class="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-800 transition">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -3043,12 +3066,17 @@
         return Math.round(value * 100) / 100;
       }
 
+      function getFxCurrencyLabel(currency) {
+        return currency === 'OTHER' ? '기타' : currency;
+      }
+
       function formatForeignDisplay(value, currency) {
         const safeVal = roundForeignAmount(value, currency);
+        const unitLabel = getFxCurrencyLabel(currency);
         if (isIntegerFxCurrency(currency)) {
-          return `${safeVal.toLocaleString('ko-KR')} ${currency}`;
+          return `${safeVal.toLocaleString('ko-KR')} ${unitLabel}`;
         }
-        return `${safeVal.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+        return `${safeVal.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${unitLabel}`;
       }
 
       function formatForeignInputValue(value, currency) {
@@ -3069,7 +3097,7 @@
         const foreignInput = document.getElementById('fxAmount');
         const krwInput = document.getElementById('fxKrwAmount');
 
-        if (unitLabel) unitLabel.textContent = currency;
+        if (unitLabel) unitLabel.textContent = getFxCurrencyLabel(currency);
         if (dirLabel) dirLabel.textContent = isForeignSource ? '외화 → 원화' : '원화 → 외화';
 
         if (foreignBadge && krwBadge) {
@@ -3711,6 +3739,10 @@
           </div>
         `;
 
+        const paidExpenses = trip.expenses.filter(e => Boolean(e.paid));
+        const paidCount = paidExpenses.length;
+        const paidAmount = paidExpenses.reduce((acc, e) => acc + Math.max(0, Math.round(Number(e.amount) || 0)), 0);
+
         const settlementHtml = `
           <div class="print-break-before">
             <h2 class="text-base font-extrabold border-b-2 border-slate-800 pb-1.5 mb-3">4. 여행 경비 & 인원별 최종 정산표</h2>
@@ -3722,6 +3754,7 @@
               <div class="border border-slate-300 p-2.5 rounded">
                 <div class="text-slate-500">총 지출액</div>
                 <div class="text-base font-extrabold mt-0.5">${formatKRW(calc.totalExpense)}</div>
+                <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">지출완료 ${paidCount}건 / ${formatKRW(paidAmount)}</div>
               </div>
               <div class="border border-slate-300 p-2.5 rounded">
                 <div class="text-slate-500">남은 예산</div>
@@ -3761,7 +3794,7 @@
               </tfoot>
             </table>
 
-            <h3 class="text-xs font-bold mb-1.5">세부 지출 내역 (${trip.expenses.length}건)</h3>
+            <h3 class="text-xs font-bold mb-1.5">세부 지출 내역 (${trip.expenses.length}건 · 지출완료 ${paidCount}건)</h3>
             ${trip.expenses.length === 0
               ? `<p class="text-xs text-slate-400">등록된 지출 내역 없음</p>`
               : `<table class="w-full text-xs border border-slate-300">
@@ -3770,12 +3803,14 @@
                       <th class="border border-slate-300 px-2 py-1.5 text-left whitespace-nowrap">날짜</th>
                       <th class="border border-slate-300 px-2 py-1.5 text-left">항목명</th>
                       <th class="border border-slate-300 px-2 py-1.5 text-left">구분</th>
+                      <th class="border border-slate-300 px-2 py-1.5 text-center whitespace-nowrap">상태</th>
                       <th class="border border-slate-300 px-2 py-1.5 text-right whitespace-nowrap">금액</th>
                     </tr>
                   </thead>
                   <tbody>
                     ${trip.expenses.map(exp => {
                       const dateMeta = getExpenseDateMeta(trip, exp.date);
+                      const isPaid = Boolean(exp.paid);
                       let typeLabel = '공통 1/N';
                       if (exp.type === 'shared_partial') {
                         const names = (exp.memberIndices || []).filter(i => i < trip.memberCount).map(i => trip.members[i]);
@@ -3784,10 +3819,11 @@
                         typeLabel = `개인 (${trip.members[exp.personalMemberIndex] || ''})`;
                       }
                       return `
-                        <tr>
+                        <tr class="${isPaid ? 'bg-emerald-50/50' : ''}">
                           <td class="border border-slate-300 px-2 py-1.5 whitespace-nowrap text-slate-600">${escapeHtml(dateMeta.label)}</td>
-                          <td class="border border-slate-300 px-2 py-1.5 font-semibold">${escapeHtml(exp.title)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5 font-semibold ${isPaid ? 'line-through text-slate-500' : ''}">${escapeHtml(exp.title)}</td>
                           <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(typeLabel)}</td>
+                          <td class="border border-slate-300 px-2 py-1.5 text-center whitespace-nowrap font-bold ${isPaid ? 'text-emerald-700' : 'text-slate-500'}">${isPaid ? '지출완료' : '미지출'}</td>
                           <td class="border border-slate-300 px-2 py-1.5 text-right font-bold whitespace-nowrap">${formatKRW(exp.amount)}</td>
                         </tr>
                       `;
@@ -4503,23 +4539,6 @@
           showToast('여행 날짜가 초기화되었습니다.');
         });
 
-        document.getElementById('tripDaysSelect').addEventListener('change', e => {
-          const trip = getActiveTrip();
-          trip.days = Math.min(MAX_DAYS, Math.max(1, parseInt(e.target.value, 10) || 1));
-          if (trip.startDate) {
-            trip.endDate = addDaysYMD(trip.startDate, trip.days - 1);
-          }
-          if (uiState.activeDay > trip.days) {
-            uiState.activeDay = trip.days;
-            resetScheduleForm();
-          }
-          if (!uiState.editingExpenseId && !uiState.expenseDateUserModified) {
-            uiState.expenseDateInitializedTripId = null;
-          }
-          saveState();
-          render();
-        });
-
         document.getElementById('btnExportJson').addEventListener('click', () => {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
@@ -4582,30 +4601,6 @@
           window.print();
         });
         window.addEventListener('beforeprint', renderPrintView);
-
-        document.getElementById('btnResetTrip').addEventListener('click', () => {
-          const trip = getActiveTrip();
-          if (!confirm(`"${trip.title}" 여정의 모든 일정, 가고 싶은 장소, 경비 내역, 여행 메모를 초기화하시겠습니까?`)) return;
-          trip.schedules = [];
-          trip.places = [];
-          trip.expenses = [];
-          trip.memos = [];
-          trip.budget = 0;
-          uiState.activeDay = 1;
-          uiState.expenseDateFilter = 'all';
-          uiState.expenseSort = 'registered';
-          uiState.memoSearch = '';
-          uiState.memoCategoryFilter = 'all';
-          uiState.memoTypeFilter = 'all';
-          uiState.memoSort = 'newest';
-          resetScheduleForm();
-          resetPlaceForm();
-          resetExpenseForm();
-          resetMemoForm();
-          saveState();
-          render();
-          showToast('현재 여정의 일정, 장소, 경비 및 메모 데이터가 초기화되었습니다.');
-        });
 
         document.getElementById('mainTabNav').addEventListener('click', e => {
           const btn = e.target.closest('.main-tab-btn');
@@ -4986,13 +4981,20 @@
               amount,
               type,
               memberIndices,
-              personalMemberIndex
+              personalMemberIndex,
+              paid: false
             });
             showToast('지출 내역이 등록되었습니다.', 'success');
           }
 
           resetExpenseForm();
           saveState();
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+        });
+
+        document.getElementById('expenseStatusFilter').addEventListener('change', e => {
+          uiState.expenseStatusFilter = e.target.value;
           renderExpenseSummaryAndTables();
           refreshIcons();
         });
@@ -5011,23 +5013,41 @@
 
         document.getElementById('expenseListContainer').addEventListener('click', e => {
           const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
-          const action = btn.dataset.action;
-          const id = btn.dataset.id;
-          const trip = getActiveTrip();
+          if (btn) {
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            const trip = getActiveTrip();
 
-          if (action === 'edit-expense') {
-            startEditExpense(id);
-          } else if (action === 'delete-expense') {
-            trip.expenses = trip.expenses.filter(exp => exp.id !== id);
-            if (uiState.editingExpenseId === id) {
-              resetExpenseForm();
+            if (action === 'edit-expense') {
+              startEditExpense(id);
+            } else if (action === 'delete-expense') {
+              trip.expenses = trip.expenses.filter(exp => exp.id !== id);
+              if (uiState.editingExpenseId === id) {
+                resetExpenseForm();
+              }
+              saveState();
+              renderExpenseSummaryAndTables();
+              refreshIcons();
+              showToast('지출 항목이 삭제되었습니다.');
             }
-            saveState();
-            renderExpenseSummaryAndTables();
-            refreshIcons();
-            showToast('지출 항목이 삭제되었습니다.');
+            return;
           }
+
+          const row = e.target.closest('[data-expense-toggle-id]');
+          if (!row) return;
+          const toggleId = row.dataset.expenseToggleId;
+          const trip = getActiveTrip();
+          const target = trip.expenses.find(exp => exp.id === toggleId);
+          if (!target) return;
+
+          target.paid = !Boolean(target.paid);
+          saveState();
+          renderExpenseSummaryAndTables();
+          refreshIcons();
+          showToast(
+            target.paid ? `"${target.title}" 지출완료로 표시했습니다.` : `"${target.title}" 지출완료를 해제했습니다.`,
+            target.paid ? 'success' : 'info'
+          );
         });
 
         document.getElementById('fxCurrency').addEventListener('change', e => {
