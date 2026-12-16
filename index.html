@@ -2697,6 +2697,9 @@
             const endMin = nextDistinctMin !== null
               ? Math.min(24 * 60, nextDistinctMin)
               : Math.min(24 * 60, entry.startMin + 60);
+            const durationMin = nextDistinctMin !== null
+              ? Math.max(0, endMin - entry.startMin)
+              : null;
 
             const rawTop = ((entry.startMin - startBaseMin) / 60) * HOUR_HEIGHT;
             const rawHeight = Math.max(0, ((endMin - entry.startMin) / 60) * HOUR_HEIGHT);
@@ -2709,6 +2712,7 @@
               top,
               height,
               bottom: top + height,
+              durationMin,
               colIndex: 0,
               colCount: 1
             };
@@ -2797,6 +2801,15 @@
           return `<div class="tt-hour-line" style="top: ${y}px;"></div>`;
         }).join('');
 
+        const formatDurationText = mins => {
+          if (!Number.isFinite(mins) || mins <= 0) return '';
+          const h = Math.floor(mins / 60);
+          const m = mins % 60;
+          if (h > 0 && m > 0) return `${h}시간 ${m}분 소요`;
+          if (h > 0) return `${h}시간 소요`;
+          return `${m}분 소요`;
+        };
+
         const dayColumnsHtml = daysData.map((dayItems, dIdx) => {
           const day = dIdx + 1;
           const blocks = computeDayBlocks(dayItems);
@@ -2804,9 +2817,11 @@
           const blocksHtml = blocks.map(b => {
             const { item } = b;
             const palette = PASTEL_PALETTE[(dIdx * 3 + b.idx) % PASTEL_PALETTE.length];
+            const durationText = formatDurationText(b.durationMin);
+            const timeDisplay = durationText ? `${item.time} (${durationText})` : item.time;
             const hasMemo = Boolean(item.memo && item.memo.trim());
             const memoText = hasMemo ? item.memo.trim() : '';
-            const tooltipText = memoText ? `[${item.time}] ${item.title}\n${memoText}` : `[${item.time}] ${item.title}`;
+            const tooltipText = memoText ? `[${timeDisplay}] ${item.title}\n${memoText}` : `[${timeDisplay}] ${item.title}`;
 
             let leftStyle = '4px';
             let widthStyle = 'calc(100% - 8px)';
@@ -2825,7 +2840,7 @@
               paddingClass = 'px-1.5 py-0.5';
               innerHtml = `
                 <div class="flex items-center gap-1.5 min-w-0 h-full">
-                  <span class="tt-block-time shrink-0 text-[10px] font-bold leading-none tabular-nums">${escapeHtml(item.time)}</span>
+                  <span class="tt-block-time shrink-0 max-w-[65%] truncate text-[10px] font-bold leading-none tabular-nums">${escapeHtml(timeDisplay)}</span>
                   <span class="tt-block-title text-[11px] font-bold leading-tight truncate">${escapeHtml(item.title)}</span>
                 </div>
               `;
@@ -2834,7 +2849,7 @@
               const titleClamp = b.height >= 52 ? 'line-clamp-2' : 'truncate';
               innerHtml = `
                 <div class="flex flex-col justify-start min-w-0 h-full overflow-hidden">
-                  <div class="tt-block-time text-[10px] font-bold leading-tight tabular-nums shrink-0">${escapeHtml(item.time)}</div>
+                  <div class="tt-block-time text-[10px] font-bold leading-tight tabular-nums shrink-0 truncate">${escapeHtml(timeDisplay)}</div>
                   <div class="tt-block-title text-xs font-bold leading-snug ${titleClamp}">${escapeHtml(item.title)}</div>
                 </div>
               `;
@@ -2845,7 +2860,7 @@
               const memoClamp = isTall ? 'line-clamp-2' : 'line-clamp-1';
               innerHtml = `
                 <div class="flex flex-col justify-start gap-0.5 min-w-0 h-full overflow-hidden">
-                  <div class="tt-block-time text-[11px] font-bold leading-tight tabular-nums shrink-0">${escapeHtml(item.time)}</div>
+                  <div class="tt-block-time text-[11px] font-bold leading-tight tabular-nums shrink-0 truncate">${escapeHtml(timeDisplay)}</div>
                   <div class="tt-block-title text-xs font-bold leading-snug break-words ${titleClamp}">${escapeHtml(item.title)}</div>
                   ${hasMemo ? `<p class="tt-block-memo text-[11px] leading-snug mt-0.5 break-words ${memoClamp}">${escapeHtml(memoText)}</p>` : ''}
                 </div>
