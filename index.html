@@ -72,6 +72,83 @@
       cursor: crosshair !important;
     }
 
+    /* 전체 일정 타임테이블 */
+    .tt-grid {
+      display: grid;
+      width: 100%;
+      background: #ffffff;
+    }
+    .tt-corner {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 40;
+      background: #f1f5f9;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+      box-shadow: 2px 2px 4px -2px rgba(15, 23, 42, 0.08);
+    }
+    .tt-day-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #f8fafc;
+      border-bottom: 1px solid #cbd5e1;
+      border-right: 1px solid #e2e8f0;
+    }
+    .tt-day-header:last-of-type {
+      border-right: none;
+    }
+    .tt-time-axis {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background: #f8fafc;
+      border-right: 1px solid #cbd5e1;
+      box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.06);
+    }
+    .tt-day-col {
+      position: relative;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+    }
+    .tt-day-col:last-child {
+      border-right: none;
+    }
+    .tt-hour-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px solid #e2e8f0;
+      pointer-events: none;
+    }
+    .tt-block {
+      position: absolute;
+      box-sizing: border-box;
+      border-radius: 0.5rem;
+      border: 1px solid var(--tt-border);
+      border-left: 3.5px solid var(--tt-accent);
+      background-color: var(--tt-bg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .tt-block:hover {
+      background-color: var(--tt-bg-hover);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+      z-index: 15 !important;
+    }
+    .tt-block-time {
+      color: var(--tt-time);
+    }
+    .tt-block-title {
+      color: var(--tt-title);
+    }
+    .tt-block-memo {
+      color: var(--tt-memo);
+      opacity: 0.9;
+    }
+
     /* 인쇄 / PDF 최적화 */
     .print-only {
       display: none;
@@ -125,8 +202,7 @@
                 <i data-lucide="compass" class="w-5 h-5"></i>
               </div>
               <div>
-                <h1 class="text-base font-bold text-slate-900 leading-tight">트립플래너</h1>
-                <p class="text-[11px] text-slate-500">다중 여정 · 일정 · 장소 · 더치페이 정산</p>
+                <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-none">트립플래너</h1>
               </div>
             </div>
 
@@ -140,7 +216,7 @@
               </select>
             </div>
 
-            <!-- 여정 CRUD 버튼 -->
+            <!-- 여정 CRUD 버튼 및 백업/불러오기/인쇄 아이콘 -->
             <div class="flex items-center gap-1.5 flex-wrap">
               <button id="btnAddTrip" type="button"
                 class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm">
@@ -157,51 +233,45 @@
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">여정 삭제</span>
               </button>
+              <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+              <button id="btnExportJson" type="button" title="JSON 백업" aria-label="JSON 백업"
+                class="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
+              </button>
+              <label for="inputImportJson" title="JSON 불러오기" aria-label="JSON 불러오기"
+                class="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button id="btnPrint" type="button" title="인쇄 / PDF" aria-label="인쇄 / PDF"
+                class="inline-flex items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-600"></i>
+              </button>
             </div>
           </div>
-
-          <!-- 데이터 백업/불러오기/인쇄/초기화 -->
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnExportJson" type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
-              <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
-              <span>JSON 백업</span>
-            </button>
-            <label for="inputImportJson"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
-              <span>불러오기</span>
-              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
-            </label>
-            <button id="btnPrint" type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
-              <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-600"></i>
-              <span>인쇄 / PDF</span>
-            </button>
-            </div>
         </div>
 
         <!-- 2행: 여정 제목 + 여행 기간(yyyy-mm-dd ~ yyyy-mm-dd) + 메인 탭 -->
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
-          <div class="flex flex-wrap items-center gap-2.5 flex-1">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+          <div class="w-full xl:w-auto xl:flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
             <!-- 여정 제목 -->
-            <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
-              <label for="tripTitleInput" class="text-xs font-semibold text-slate-500 shrink-0">여정 제목</label>
+            <div class="w-full sm:w-auto flex items-center gap-2 sm:flex-1 min-w-0 sm:max-w-xs xl:max-w-[250px]">
+              <label for="tripTitleInput" class="w-14 sm:w-auto text-xs font-semibold text-slate-500 shrink-0 whitespace-nowrap">여정 제목</label>
               <input id="tripTitleInput" type="text" placeholder="예: 오사카 3박 4일"
-                class="w-full px-3 py-1.5 text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                class="flex-1 min-w-0 h-9 px-3 text-xs sm:text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
             </div>
 
             <!-- 여행 기간 (yyyy-mm-dd ~ yyyy-mm-dd) -->
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-semibold text-slate-500 shrink-0">여행 기간</span>
-              <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500 transition">
+            <div class="w-full sm:w-auto flex items-center gap-2 shrink-0">
+              <span class="w-14 sm:w-auto text-xs font-semibold text-slate-500 shrink-0 whitespace-nowrap">여행 기간</span>
+              <div class="flex-1 sm:flex-initial min-w-0 h-9 inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-3 sm:px-2.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500 transition">
                 <input id="tripStartDate" type="date" aria-label="여행 시작일"
-                  class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none" />
-                <span class="text-xs font-bold text-slate-400">~</span>
+                  class="min-w-0 bg-transparent text-xs font-semibold text-slate-800 focus:outline-none" />
+                <span class="text-xs font-bold text-slate-400 shrink-0">~</span>
                 <input id="tripEndDate" type="date" aria-label="여행 종료일"
-                  class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none" />
+                  class="min-w-0 bg-transparent text-xs font-semibold text-slate-800 focus:outline-none" />
                 <button id="btnClearDates" type="button" title="여행 날짜 지우기"
-                  class="hidden p-0.5 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
+                  class="hidden ml-auto sm:ml-0 shrink-0 p-0.5 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
@@ -209,38 +279,38 @@
           </div>
 
           <!-- 메인 6개 탭 -->
-          <nav id="mainTabNav" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+          <nav id="mainTabNav" class="grid grid-cols-2 sm:flex sm:flex-wrap xl:flex-nowrap items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
             <button type="button" data-tab="planner"
-              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
-              <span>날짜별 일정</span>
+              class="main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg transition">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>일별 일정</span>
             </button>
             <button type="button" data-tab="overview"
-              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="table-2" class="w-4 h-4 shrink-0"></i>
-              <span>전체 일정표</span>
+              class="main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg transition">
+              <i data-lucide="table-2" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>전체 일정</span>
             </button>
             <button type="button" data-tab="places"
-              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
-              <span>가고 싶은 장소</span>
-              <span id="placesTabCountBadge" class="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">0</span>
+              class="main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg transition">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>장소 정보</span>
+              <span id="placesTabCountBadge" class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 leading-none rounded-full bg-indigo-100 text-indigo-700">0</span>
             </button>
             <button type="button" data-tab="map"
-              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+              class="main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg transition">
+              <i data-lucide="map" class="w-3.5 h-3.5 shrink-0"></i>
               <span>여행 지도</span>
             </button>
             <button type="button" data-tab="expenses"
-              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
-              <span>경비 & 정산</span>
+              class="main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg transition">
+              <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>여행 경비</span>
             </button>
             <button type="button" data-tab="memos"
-              class="main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition">
-              <i data-lucide="sticky-note" class="w-4 h-4 shrink-0"></i>
+              class="main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg transition">
+              <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0"></i>
               <span>여행 메모</span>
-              <span id="memosTabCountBadge" class="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">0</span>
+              <span id="memosTabCountBadge" class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 leading-none rounded-full bg-indigo-100 text-indigo-700">0</span>
             </button>
           </nav>
         </div>
@@ -252,18 +322,8 @@
 
       <!-- ================= 탭 1: 날짜별 일정 플래너 ================= -->
       <section id="tab-planner" class="space-y-5">
-        <!-- 일차 선택 바 -->
+        <!-- 일자 선택 바 -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">일차 선택</span>
-            </div>
-            <button id="btnOpenDayTransfer" type="button"
-              class="inline-flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
-              <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
-              <span>현재 일차 전체 복사/이동</span>
-            </button>
-          </div>
           <div id="dayTabsContainer" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1"></div>
         </div>
 
@@ -273,12 +333,17 @@
             <div>
               <h3 id="timelineHeading" class="text-lg font-bold text-slate-900">1일차 타임라인</h3>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <span id="timelineCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0개 일정</span>
               <button id="btnOpenScheduleModal" type="button"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>일정 추가</span>
+              </button>
+              <button id="btnOpenDayTransfer" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition">
+                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+                <span>전체 일정 이동</span>
               </button>
             </div>
           </div>
@@ -296,9 +361,7 @@
                 <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i>
                 <span>전체 일정 통합 타임라인 표</span>
               </h2>
-              <p class="text-xs text-slate-500 mt-0.5">일차 헤더나 개별 일정 카드를 클릭하면 해당 일차 편집 화면으로 즉시 이동합니다.</p>
-            </div>
-            <div id="overviewStats" class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg self-start sm:self-auto"></div>
+              </div>
           </div>
 
           <div id="overviewTableWrapper" class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
@@ -310,7 +373,7 @@
       <!-- ================= 탭 3: 가고 싶은 장소 위시리스트 ================= -->
       <section id="tab-places" class="hidden space-y-5">
         <!-- 상단 요약 통계 4개 카드 -->
-        <div id="placesSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+        <div id="placesSummaryCards" class="grid grid-cols-2 gap-3 sm:gap-4"></div>
 
         <!-- 전체 너비: 검색·필터 + 장소 카드 리스트 -->
         <div class="space-y-4">
@@ -359,8 +422,8 @@
               <div class="sm:col-span-2">
                 <select id="placeSortSelect"
                   class="w-full px-2.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                  <option value="newest" selected>최신순</option>
                   <option value="priority">우선순위순</option>
-                  <option value="newest">최신순</option>
                   <option value="region">지역순</option>
                   <option value="category">카테고리순</option>
                 </select>
@@ -722,7 +785,7 @@
       <!-- ================= 탭 5: 여행 메모 & 체크리스트 ================= -->
       <section id="tab-memos" class="hidden space-y-5">
         <!-- 상단 요약 통계 4개 카드 -->
-        <div id="memosSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+        <div id="memosSummaryCards" class="grid grid-cols-2 gap-3 sm:gap-4"></div>
 
         <!-- 전체 너비: 검색·필터 + 메모 카드 리스트 -->
         <div class="space-y-4">
@@ -2135,7 +2198,7 @@
         placeRegionFilter: 'all',
         placeCategoryFilter: 'all',
         placeStatusFilter: 'all',
-        placeSort: 'priority',
+        placeSort: 'newest',
         placeToScheduleId: null,
         // 여행 지도 탭 상태
         mapCategoryFilter: 'all',
@@ -2411,9 +2474,9 @@
         document.querySelectorAll('.main-tab-btn').forEach(btn => {
           const isActive = btn.dataset.tab === uiState.activeTab;
           if (isActive) {
-            btn.className = `main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition`;
+            btn.className = `main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-bold whitespace-nowrap rounded-lg bg-white text-indigo-600 shadow-sm transition`;
           } else {
-            btn.className = `main-tab-btn inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition`;
+            btn.className = `main-tab-btn w-full sm:w-auto inline-flex items-center justify-start sm:justify-center text-left sm:text-center gap-2 sm:gap-1 px-3.5 sm:px-2.5 py-2 sm:py-1.5 text-xs font-medium whitespace-nowrap rounded-lg text-slate-600 hover:text-slate-900 transition`;
           }
         });
 
@@ -2552,16 +2615,11 @@
       function renderOverview() {
         const trip = getActiveTrip();
         const daysData = Array.from({ length: trip.days }, (_, i) => getDaySchedules(trip, i + 1));
-        const maxRows = Math.max(0, ...daysData.map(arr => arr.length));
         const totalCount = daysData.reduce((acc, arr) => acc + arr.length, 0);
-        const rangeText = getTripDateRangeText(trip);
-
-        document.getElementById('overviewStats').textContent = rangeText
-          ? `${rangeText} · 총 ${trip.days}일 · 등록된 일정 ${totalCount}개`
-          : `총 ${trip.days}일 · 등록된 일정 ${totalCount}개`;
 
         const wrapper = document.getElementById('overviewTableWrapper');
         if (totalCount === 0) {
+          wrapper.className = 'overflow-x-auto custom-scroll border border-slate-200 rounded-xl';
           wrapper.innerHTML = `
             <div class="flex flex-col items-center justify-center text-center py-16 px-4 bg-slate-50/60">
               <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-3">
@@ -2578,79 +2636,270 @@
           return;
         }
 
-        const headerCols = Array.from({ length: trip.days }, (_, i) => {
+        const HOUR_HEIGHT = 72;
+        const TIME_COL_WIDTH = 64;
+        const DAY_MIN_WIDTH = 210;
+        const TOP_PAD = 12;
+        const BOTTOM_PAD = 16;
+        const MIN_BLOCK_HEIGHT = 24;
+        const BLOCK_GAP = 2;
+
+        const PASTEL_PALETTE = [
+          { bg: '#eef2ff', hoverBg: '#e0e7ff', border: '#c7d2fe', accent: '#6366f1', time: '#4338ca', title: '#1e1b4b', memo: '#4338ca' },
+          { bg: '#ecfdf5', hoverBg: '#d1fae5', border: '#a7f3d0', accent: '#10b981', time: '#047857', title: '#064e3b', memo: '#047857' },
+          { bg: '#fffbeb', hoverBg: '#fef3c7', border: '#fde68a', accent: '#f59e0b', time: '#b45309', title: '#451a03', memo: '#92400e' },
+          { bg: '#fff1f2', hoverBg: '#ffe4e6', border: '#fecdd3', accent: '#f43f5e', time: '#be123c', title: '#4c0519', memo: '#9f1239' },
+          { bg: '#f0f9ff', hoverBg: '#e0f2fe', border: '#bae6fd', accent: '#0ea5e9', time: '#0369a1', title: '#0c4a6e', memo: '#0369a1' },
+          { bg: '#f5f3ff', hoverBg: '#ede9fe', border: '#ddd6fe', accent: '#8b5cf6', time: '#6d28d9', title: '#2e1065', memo: '#6d28d9' },
+          { bg: '#f0fdfa', hoverBg: '#ccfbf1', border: '#99f6e4', accent: '#14b8a6', time: '#0f766e', title: '#134e4a', memo: '#0f766e' },
+          { bg: '#fff7ed', hoverBg: '#ffedd5', border: '#fed7aa', accent: '#f97316', time: '#c2410c', title: '#431407', memo: '#c2410c' }
+        ];
+
+        const parseTimeToMinutes = timeStr => {
+          const match = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+          if (!match) return 9 * 60;
+          const h = Math.min(24, Math.max(0, parseInt(match[1], 10)));
+          const m = h === 24 ? 0 : Math.min(59, Math.max(0, parseInt(match[2], 10)));
+          return Math.min(24 * 60, h * 60 + m);
+        };
+
+        let minStartMin = 24 * 60;
+        daysData.forEach(arr => {
+          arr.forEach(item => {
+            const mins = parseTimeToMinutes(item.time);
+            if (mins < minStartMin) minStartMin = mins;
+          });
+        });
+
+        const startHour = Math.min(23, Math.max(0, Math.floor(minStartMin / 60)));
+        const endHour = 24;
+        const totalHours = endHour - startHour;
+        const totalGridHeight = totalHours * HOUR_HEIGHT;
+        const columnHeight = TOP_PAD + totalGridHeight + BOTTOM_PAD;
+        const startBaseMin = startHour * 60;
+
+        const computeDayBlocks = dayItems => {
+          const parsed = dayItems.map((item, idx) => ({
+            item,
+            idx,
+            startMin: parseTimeToMinutes(item.time)
+          }));
+
+          const blocks = parsed.map((entry, idx) => {
+            let nextDistinctMin = null;
+            for (let j = idx + 1; j < parsed.length; j++) {
+              if (parsed[j].startMin > entry.startMin) {
+                nextDistinctMin = parsed[j].startMin;
+                break;
+              }
+            }
+
+            const endMin = nextDistinctMin !== null
+              ? Math.min(24 * 60, nextDistinctMin)
+              : Math.min(24 * 60, entry.startMin + 60);
+
+            const rawTop = ((entry.startMin - startBaseMin) / 60) * HOUR_HEIGHT;
+            const rawHeight = Math.max(0, ((endMin - entry.startMin) / 60) * HOUR_HEIGHT);
+            const height = Math.min(totalGridHeight, Math.max(MIN_BLOCK_HEIGHT, rawHeight - BLOCK_GAP));
+            const top = Math.min(rawTop, Math.max(0, totalGridHeight - height));
+
+            return {
+              item: entry.item,
+              idx,
+              top,
+              height,
+              bottom: top + height,
+              colIndex: 0,
+              colCount: 1
+            };
+          });
+
+          let cluster = [];
+          let clusterMaxBottom = -1;
+
+          const flushCluster = () => {
+            if (cluster.length === 0) return;
+            const colEndBottoms = [];
+            cluster.forEach(b => {
+              let placedCol = -1;
+              for (let c = 0; c < colEndBottoms.length; c++) {
+                if (colEndBottoms[c] <= b.top + 0.5) {
+                  placedCol = c;
+                  break;
+                }
+              }
+              if (placedCol === -1) {
+                placedCol = colEndBottoms.length;
+                colEndBottoms.push(b.bottom);
+              } else {
+                colEndBottoms[placedCol] = b.bottom;
+              }
+              b.colIndex = placedCol;
+            });
+            const totalCols = Math.max(1, colEndBottoms.length);
+            cluster.forEach(b => { b.colCount = totalCols; });
+            cluster = [];
+            clusterMaxBottom = -1;
+          };
+
+          blocks.forEach(b => {
+            if (cluster.length === 0) {
+              cluster.push(b);
+              clusterMaxBottom = b.bottom;
+            } else if (b.top < clusterMaxBottom - 0.5) {
+              cluster.push(b);
+              if (b.bottom > clusterMaxBottom) clusterMaxBottom = b.bottom;
+            } else {
+              flushCluster();
+              cluster.push(b);
+              clusterMaxBottom = b.bottom;
+            }
+          });
+          flushCluster();
+
+          return blocks;
+        };
+
+        const dayHeadersHtml = Array.from({ length: trip.days }, (_, i) => {
           const day = i + 1;
           const cnt = daysData[i].length;
           const meta = getDayDateMeta(trip, day);
           return `
-            <th scope="col" data-jump-day="${day}"
-              class="min-w-[210px] max-w-[260px] px-3.5 py-3 text-left border-b border-l border-slate-200 bg-slate-50 hover:bg-indigo-50 cursor-pointer transition group">
+            <div data-jump-day="${day}"
+              class="tt-day-header px-3.5 py-2.5 hover:bg-indigo-50 cursor-pointer transition group">
               <div class="flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700">${day}일차</div>
-                  ${meta ? `<div class="text-[11px] font-medium text-slate-500 mt-0.5">${escapeHtml(meta.fullLabel)}</div>` : ''}
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700 leading-tight">${day}일차</div>
+                  ${meta ? `<div class="text-[11px] font-medium text-slate-500 mt-0.5 truncate">${escapeHtml(meta.fullLabel)}</div>` : ''}
                 </div>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 group-hover:border-indigo-200 group-hover:text-indigo-600 shrink-0">
                   ${cnt}개
                 </span>
               </div>
-            </th>
+            </div>
           `;
         }).join('');
 
-        const bodyRows = Array.from({ length: maxRows }, (_, rIdx) => {
-          const cells = daysData.map((dayArr, dIdx) => {
-            const day = dIdx + 1;
-            const item = dayArr[rIdx];
-            if (!item) {
-              return `
-                <td data-jump-day="${day}"
-                  class="px-3.5 py-3 align-top border-b border-l border-slate-100 text-center text-slate-300 text-xs hover:bg-slate-50 cursor-pointer transition">
-                  -
-                </td>
+        const timeLabelsHtml = Array.from({ length: totalHours + 1 }, (_, i) => {
+          const hour = startHour + i;
+          const y = TOP_PAD + i * HOUR_HEIGHT;
+          const label = `${String(hour).padStart(2, '0')}:00`;
+          return `
+            <div style="top: ${y}px;"
+              class="absolute inset-x-0 -translate-y-1/2 pr-2.5 text-right text-[11px] font-bold text-slate-500 tabular-nums select-none">
+              ${label}
+            </div>
+          `;
+        }).join('');
+
+        const hourGuideLinesHtml = Array.from({ length: totalHours + 1 }, (_, i) => {
+          const y = TOP_PAD + i * HOUR_HEIGHT;
+          return `<div class="tt-hour-line" style="top: ${y}px;"></div>`;
+        }).join('');
+
+        const dayColumnsHtml = daysData.map((dayItems, dIdx) => {
+          const day = dIdx + 1;
+          const blocks = computeDayBlocks(dayItems);
+
+          const blocksHtml = blocks.map(b => {
+            const { item } = b;
+            const palette = PASTEL_PALETTE[(dIdx * 3 + b.idx) % PASTEL_PALETTE.length];
+            const hasMemo = Boolean(item.memo && item.memo.trim());
+            const memoText = hasMemo ? item.memo.trim() : '';
+            const tooltipText = memoText ? `[${item.time}] ${item.title}\n${memoText}` : `[${item.time}] ${item.title}`;
+
+            let leftStyle = '4px';
+            let widthStyle = 'calc(100% - 8px)';
+            if (b.colCount > 1) {
+              const pctWidth = 100 / b.colCount;
+              const pctLeft = pctWidth * b.colIndex;
+              const leftOffset = b.colIndex === 0 ? 4 : 2;
+              const widthReduce = (b.colIndex === 0 || b.colIndex === b.colCount - 1) ? 6 : 4;
+              leftStyle = `calc(${pctLeft}% + ${leftOffset}px)`;
+              widthStyle = `calc(${pctWidth}% - ${widthReduce}px)`;
+            }
+
+            let innerHtml = '';
+            let paddingClass = 'px-2 py-1';
+            if (b.height < 40) {
+              paddingClass = 'px-1.5 py-0.5';
+              innerHtml = `
+                <div class="flex items-center gap-1.5 min-w-0 h-full">
+                  <span class="tt-block-time shrink-0 text-[10px] font-bold leading-none tabular-nums">${escapeHtml(item.time)}</span>
+                  <span class="tt-block-title text-[11px] font-bold leading-tight truncate">${escapeHtml(item.title)}</span>
+                </div>
+              `;
+            } else if (b.height < 68) {
+              paddingClass = 'px-2 py-1';
+              const titleClamp = b.height >= 52 ? 'line-clamp-2' : 'truncate';
+              innerHtml = `
+                <div class="flex flex-col justify-start min-w-0 h-full overflow-hidden">
+                  <div class="tt-block-time text-[10px] font-bold leading-tight tabular-nums shrink-0">${escapeHtml(item.time)}</div>
+                  <div class="tt-block-title text-xs font-bold leading-snug ${titleClamp}">${escapeHtml(item.title)}</div>
+                </div>
+              `;
+            } else {
+              paddingClass = 'px-2.5 py-1.5';
+              const isTall = b.height >= 96;
+              const titleClamp = isTall ? 'line-clamp-2' : (hasMemo ? 'line-clamp-1' : 'line-clamp-2');
+              const memoClamp = isTall ? 'line-clamp-2' : 'line-clamp-1';
+              innerHtml = `
+                <div class="flex flex-col justify-start gap-0.5 min-w-0 h-full overflow-hidden">
+                  <div class="tt-block-time text-[11px] font-bold leading-tight tabular-nums shrink-0">${escapeHtml(item.time)}</div>
+                  <div class="tt-block-title text-xs font-bold leading-snug break-words ${titleClamp}">${escapeHtml(item.title)}</div>
+                  ${hasMemo ? `<p class="tt-block-memo text-[11px] leading-snug mt-0.5 break-words ${memoClamp}">${escapeHtml(memoText)}</p>` : ''}
+                </div>
               `;
             }
-            const memoPreview = item.memo && item.memo.trim()
-              ? `<p class="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-2 py-1 line-clamp-2">${escapeHtml(item.memo)}</p>`
-              : '';
+
+            const styleVars = [
+              `top: ${(TOP_PAD + b.top).toFixed(2)}px`,
+              `height: ${b.height.toFixed(2)}px`,
+              `left: ${leftStyle}`,
+              `width: ${widthStyle}`,
+              `z-index: ${2 + b.colIndex}`,
+              `--tt-bg: ${palette.bg}`,
+              `--tt-bg-hover: ${palette.hoverBg}`,
+              `--tt-border: ${palette.border}`,
+              `--tt-accent: ${palette.accent}`,
+              `--tt-time: ${palette.time}`,
+              `--tt-title: ${palette.title}`,
+              `--tt-memo: ${palette.memo}`
+            ].join('; ');
+
             return `
-              <td data-jump-day="${day}" data-jump-schedule="${escapeHtml(item.id)}"
-                class="px-3.5 py-3 align-top border-b border-l border-slate-100 hover:bg-indigo-50/60 cursor-pointer transition group">
-                <div class="space-y-1">
-                  <span class="inline-block text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">${escapeHtml(item.time)}</span>
-                  <div class="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-indigo-700 leading-snug break-words">${escapeHtml(item.title)}</div>
-                  ${memoPreview}
-                </div>
-              </td>
+              <div data-jump-day="${day}" data-jump-schedule="${escapeHtml(item.id)}"
+                title="${escapeHtml(tooltipText)}"
+                style="${styleVars};"
+                class="tt-block ${paddingClass}">
+                ${innerHtml}
+              </div>
             `;
           }).join('');
 
           return `
-            <tr class="bg-white">
-              <th scope="row"
-                class="sticky left-0 z-10 w-14 min-w-[56px] px-2 py-3 text-center text-xs font-bold text-slate-500 bg-slate-50 border-b border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
-                #${rIdx + 1}
-              </th>
-              ${cells}
-            </tr>
+            <div data-jump-day="${day}" style="height: ${columnHeight}px;" class="tt-day-col">
+              ${hourGuideLinesHtml}
+              ${blocksHtml}
+            </div>
           `;
         }).join('');
 
+        wrapper.className = 'overflow-auto max-h-[72vh] custom-scroll border border-slate-200 rounded-xl bg-white relative';
+        const minGridWidth = TIME_COL_WIDTH + trip.days * DAY_MIN_WIDTH;
+
         wrapper.innerHTML = `
-          <table class="w-full border-collapse text-left">
-            <thead>
-              <tr>
-                <th scope="col"
-                  class="sticky left-0 z-20 w-14 min-w-[56px] px-2 py-3 text-center text-xs font-bold text-slate-500 bg-slate-100 border-b border-r border-slate-200 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
-                  순서
-                </th>
-                ${headerCols}
-              </tr>
-            </thead>
-            <tbody>
-              ${bodyRows}
-            </tbody>
-          </table>
+          <div class="tt-grid"
+            style="grid-template-columns: ${TIME_COL_WIDTH}px repeat(${trip.days}, minmax(${DAY_MIN_WIDTH}px, 1fr)); min-width: ${minGridWidth}px;">
+            <div class="tt-corner flex items-center justify-center px-2 py-2.5 text-xs font-bold text-slate-500">
+              시간
+            </div>
+            ${dayHeadersHtml}
+            <div class="tt-time-axis" style="height: ${columnHeight}px;">
+              ${timeLabelsHtml}
+            </div>
+            ${dayColumnsHtml}
+          </div>
         `;
       }
 
@@ -2686,20 +2935,6 @@
               <i data-lucide="star" class="w-4 h-4 text-rose-500"></i>
             </div>
             <div class="text-xl sm:text-2xl font-extrabold text-rose-600">${mustCount}<span class="text-xs font-semibold text-slate-400 ml-1">곳</span></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>일정 반영 · 완료</span>
-              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
-            </div>
-            <div class="text-xl sm:text-2xl font-extrabold text-emerald-600">${doneCount}<span class="text-xs font-semibold text-slate-400 ml-1">/ ${totalPlaces}</span></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>등록된 지역</span>
-              <i data-lucide="map" class="w-4 h-4 text-sky-500"></i>
-            </div>
-            <div class="text-xl sm:text-2xl font-extrabold text-sky-600">${uniqueRegions.length}<span class="text-xs font-semibold text-slate-400 ml-1">개 지역</span></div>
           </div>
         `;
 
@@ -3031,31 +3266,31 @@
 
         const settlementContainer = document.getElementById('settlementTableContainer');
         settlementContainer.innerHTML = `
-          <table class="w-full text-sm border-collapse">
+          <table class="w-full min-w-max text-xs sm:text-sm border-collapse whitespace-nowrap">
             <thead>
               <tr class="bg-slate-50 border-y border-slate-200 text-xs font-bold text-slate-600">
-                <th class="py-2.5 px-3 text-left">참여자</th>
-                <th class="py-2.5 px-3 text-right">공통/N빵 분담금</th>
-                <th class="py-2.5 px-3 text-right">개인 지출 합계</th>
-                <th class="py-2.5 px-3 text-right text-indigo-700">최종 본인 부담 총액</th>
+                <th class="py-2.5 px-3 text-left whitespace-nowrap">참여자</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">공통/N빵 분담금</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">개인 지출 합계</th>
+                <th class="py-2.5 px-3 text-right text-indigo-700 whitespace-nowrap">최종 본인 부담 총액</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               ${calc.settledRows.map(r => `
                 <tr class="hover:bg-slate-50/70">
-                  <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(r.name)}</td>
-                  <td class="py-2.5 px-3 text-right text-slate-700">${formatKRW(r.shared)}</td>
-                  <td class="py-2.5 px-3 text-right text-slate-700">${formatKRW(r.personal)}</td>
-                  <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatKRW(r.total)}</td>
+                  <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.name)}</td>
+                  <td class="py-2.5 px-3 text-right text-slate-700 tabular-nums whitespace-nowrap">${formatKRW(r.shared)}</td>
+                  <td class="py-2.5 px-3 text-right text-slate-700 tabular-nums whitespace-nowrap">${formatKRW(r.personal)}</td>
+                  <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700 tabular-nums whitespace-nowrap">${formatKRW(r.total)}</td>
                 </tr>
               `).join('')}
             </tbody>
             <tfoot>
               <tr class="bg-slate-100/80 border-t-2 border-slate-200 font-bold text-slate-900">
-                <td class="py-2.5 px-3 text-xs">합계 (${trip.memberCount}명)</td>
-                <td class="py-2.5 px-3 text-right text-xs">${formatKRW(calc.totalSharedSum)}</td>
-                <td class="py-2.5 px-3 text-right text-xs">${formatKRW(calc.totalPersonalSum)}</td>
-                <td class="py-2.5 px-3 text-right text-sm text-indigo-800">${formatKRW(calc.totalGrandSum)}</td>
+                <td class="py-2.5 px-3 text-xs whitespace-nowrap">합계 (${trip.memberCount}명)</td>
+                <td class="py-2.5 px-3 text-right text-xs tabular-nums whitespace-nowrap">${formatKRW(calc.totalSharedSum)}</td>
+                <td class="py-2.5 px-3 text-right text-xs tabular-nums whitespace-nowrap">${formatKRW(calc.totalPersonalSum)}</td>
+                <td class="py-2.5 px-3 text-right text-xs sm:text-sm text-indigo-800 tabular-nums whitespace-nowrap">${formatKRW(calc.totalGrandSum)}</td>
               </tr>
             </tfoot>
           </table>
@@ -3596,24 +3831,10 @@
           </div>
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
             <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>상단 고정 메모</span>
-              <i data-lucide="pin" class="w-4 h-4 text-amber-500"></i>
-            </div>
-            <div class="text-xl sm:text-2xl font-extrabold text-amber-600">${pinnedCount}<span class="text-xs font-semibold text-slate-400 ml-1">건</span></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
               <span>체크리스트 완료</span>
               <i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i>
             </div>
             <div class="text-xl sm:text-2xl font-extrabold text-emerald-600">${doneCheckItems}<span class="text-xs font-semibold text-slate-400 ml-1">/ ${totalCheckItems}</span></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
-              <span>사용 중인 분류</span>
-              <i data-lucide="folders" class="w-4 h-4 text-sky-500"></i>
-            </div>
-            <div class="text-xl sm:text-2xl font-extrabold text-sky-600">${usedCategoriesCount}<span class="text-xs font-semibold text-slate-400 ml-1">/ ${Object.keys(MEMO_CATEGORIES).length}</span></div>
           </div>
         `;
 
