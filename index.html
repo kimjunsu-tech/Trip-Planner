@@ -3404,77 +3404,80 @@
           `;
         } else {
           listContainer.innerHTML = `
-            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-              ${filteredExpenses.map(({ exp }) => {
-                const dateMeta = getExpenseDateMeta(trip, exp.date);
-                const isEditing = exp.id === uiState.editingExpenseId;
-                const isPaid = Boolean(exp.paid);
-                let badgeHtml = '';
-                let detailText = '';
+            <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
+              <div class="min-w-full w-max divide-y divide-slate-100">
+                ${filteredExpenses.map(({ exp }) => {
+                  const dateMeta = getExpenseDateMeta(trip, exp.date);
+                  const dateDisplayLabel = dateMeta.hasDate
+                    ? dateMeta.label.replace(/^\d{4}-(\d{2})-(\d{2})\s*\((.+)\)$/, '$1/$2($3)')
+                    : dateMeta.label;
+                  const isEditing = exp.id === uiState.editingExpenseId;
+                  const isPaid = Boolean(exp.paid);
+                  let badgeHtml = '';
+                  let detailText = '';
 
-                if (exp.type === 'shared_all') {
-                  const perPerson = Math.round(exp.amount / Math.max(1, trip.memberCount));
-                  badgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">공통 1/N</span>`;
-                  detailText = `전체 ${trip.memberCount}명 균등 · 인당 약 ${formatKRW(perPerson)}`;
-                } else if (exp.type === 'shared_partial') {
-                  const valid = (exp.memberIndices || []).filter(i => i < trip.memberCount);
-                  const names = valid.map(i => trip.members[i] || `멤버${i + 1}`);
-                  const perPerson = valid.length > 0 ? Math.round(exp.amount / valid.length) : 0;
-                  badgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">일부 N빵 (${valid.length}명)</span>`;
-                  detailText = valid.length > 0
-                    ? `${names.join(', ')} · 인당 약 ${formatKRW(perPerson)}`
-                    : '현재 참여 인원에 포함된 대상이 없습니다.';
-                } else {
-                  const idx = exp.personalMemberIndex;
-                  const isExcluded = idx >= trip.memberCount;
-                  const name = trip.members[idx] || `멤버${idx + 1}`;
-                  badgeHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">개인 (${escapeHtml(name)})</span>`;
-                  detailText = isExcluded ? '현재 인원 수 초과로 정산표 제외됨' : `${name} 단독 부담`;
-                }
+                  if (exp.type === 'shared_all') {
+                    const perPerson = Math.round(exp.amount / Math.max(1, trip.memberCount));
+                    badgeHtml = `<span class="inline-flex items-center shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">공통 1/N</span>`;
+                    detailText = `전체 ${trip.memberCount}명 균등 · 인당 약 ${formatKRW(perPerson)}`;
+                  } else if (exp.type === 'shared_partial') {
+                    const valid = (exp.memberIndices || []).filter(i => i < trip.memberCount);
+                    const names = valid.map(i => trip.members[i] || `멤버${i + 1}`);
+                    const perPerson = valid.length > 0 ? Math.round(exp.amount / valid.length) : 0;
+                    badgeHtml = `<span class="inline-flex items-center shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">일부 N빵 (${valid.length}명)</span>`;
+                    detailText = valid.length > 0
+                      ? `${names.join(', ')} · 인당 약 ${formatKRW(perPerson)}`
+                      : '현재 참여 인원에 포함된 대상이 없습니다.';
+                  } else {
+                    const idx = exp.personalMemberIndex;
+                    const isExcluded = idx >= trip.memberCount;
+                    const name = trip.members[idx] || `멤버${idx + 1}`;
+                    badgeHtml = `<span class="inline-flex items-center shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">(${escapeHtml(name)})</span>`;
+                    detailText = isExcluded ? '현재 인원 수 초과로 정산표 제외됨' : `${name} 단독 부담`;
+                  }
 
-                const paidBadgeHtml = isPaid
-                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3 h-3"></i>지출완료</span>`
-                  : '';
+                  const paidBadgeHtml = isPaid
+                    ? `<span title="지출완료" aria-label="지출완료" class="inline-flex items-center justify-center shrink-0 p-1 rounded-md bg-emerald-100 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i></span>`
+                    : '';
 
-                const dateBadgeHtml = `
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${dateMeta.badgeClass}" ${dateMeta.hasDate ? `title="${escapeHtml(dateMeta.ymd)}"` : ''}>
-                    <i data-lucide="calendar" class="w-3 h-3"></i>
-                    ${escapeHtml(dateMeta.label)}
-                  </span>
-                `;
+                  const dateBadgeHtml = `
+                    <span class="inline-flex items-center shrink-0 whitespace-nowrap gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${dateMeta.badgeClass}" ${dateMeta.hasDate ? `title="${escapeHtml(dateMeta.ymd)}"` : ''}>
+                      <i data-lucide="calendar" class="w-3 h-3 shrink-0"></i>
+                      ${escapeHtml(dateDisplayLabel)}
+                    </span>
+                  `;
 
-                return `
-                  <div data-expense-toggle-id="${escapeHtml(exp.id)}" title="클릭하여 지출완료 상태 전환"
-                    class="p-3.5 flex items-center justify-between gap-3 transition cursor-pointer select-none ${
-                      isEditing
-                        ? 'bg-amber-50/60 ring-1 ring-inset ring-amber-300'
-                        : isPaid
-                          ? 'bg-emerald-50/70 hover:bg-emerald-50'
-                          : 'bg-white hover:bg-slate-50/70'
-                    }">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 flex-wrap">
+                  return `
+                    <div data-expense-toggle-id="${escapeHtml(exp.id)}" title="클릭하여 지출완료 상태 전환"
+                      class="px-3.5 py-3 flex items-center justify-between gap-4 flex-nowrap whitespace-nowrap transition cursor-pointer select-none ${
+                        isEditing
+                          ? 'bg-amber-50/60 ring-1 ring-inset ring-amber-300'
+                          : isPaid
+                            ? 'bg-emerald-50/70 hover:bg-emerald-50'
+                            : 'bg-white hover:bg-slate-50/70'
+                      }">
+                      <div class="flex items-center gap-2 flex-nowrap shrink-0">
                         ${paidBadgeHtml}
                         ${dateBadgeHtml}
                         ${badgeHtml}
-                        <span class="text-sm font-bold break-words ${isPaid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(exp.title)}</span>
+                        <span class="text-sm font-bold whitespace-nowrap ${isPaid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(exp.title)}</span>
+                        <span class="text-xs text-slate-500 whitespace-nowrap">· ${escapeHtml(detailText)}</span>
                       </div>
-                      <p class="text-xs text-slate-500 mt-1">${escapeHtml(detailText)}</p>
+                      <div class="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+                        <span class="text-sm sm:text-base font-extrabold tabular-nums whitespace-nowrap mr-1 ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatKRW(exp.amount)}</span>
+                        <button type="button" data-action="edit-expense" data-id="${escapeHtml(exp.id)}" title="지출 수정"
+                          class="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-800 transition shrink-0">
+                          <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" data-action="delete-expense" data-id="${escapeHtml(exp.id)}" title="지출 삭제"
+                          class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition shrink-0">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <span class="text-sm sm:text-base font-extrabold mr-1 ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">${formatKRW(exp.amount)}</span>
-                      <button type="button" data-action="edit-expense" data-id="${escapeHtml(exp.id)}" title="지출 수정"
-                        class="p-1.5 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-800 transition">
-                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                      </button>
-                      <button type="button" data-action="delete-expense" data-id="${escapeHtml(exp.id)}" title="지출 삭제"
-                        class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                      </button>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+                  `;
+                }).join('')}
+              </div>
             </div>
           `;
         }
@@ -6673,7 +6676,11 @@
         }
       }
 
-      document.addEventListener('DOMContentLoaded', init);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
     })();
   </script>
 </body>
